@@ -524,7 +524,7 @@
     <div class="data-section">
       <div class="sec-title-row">
         <span class="sec-title">JPods Constants <span style="color:var(--orange);font-size:9px;letter-spacing:0;text-transform:none">— editing flags output</span></span>
-        <button class="edit-btn" id="edt-const" onclick="toggleEdit('const',['aaaCost','buildCost','co2Rate','vehicleVal'])">Edit</button>
+        <button class="edit-btn" id="edt-const" onclick="toggleEdit('const',['aaaCost','buildCost','co2Rate','vehicleVal','shiftPct'])">Edit</button>
       </div>
       <div class="field">
         <label>Vehicle annual cost / value <span class="star">★</span>
@@ -557,6 +557,13 @@
           <button class="reset-lnk" id="rl-co2Rate" onclick="resetField('co2Rate',404)">reset</button>
         </label>
         <input type="number" id="co2Rate" class="locked" readonly placeholder="404" data-default="404" oninput="flagConstant('co2Rate')"/>
+      </div>
+      <div class="field">
+        <label>Cars replaced (%) <span class="star">★</span>
+          <span class="mod-badge" id="mb-shiftPct">MODIFIED</span>
+          <button class="reset-lnk" id="rl-shiftPct" onclick="resetField('shiftPct',60)">reset</button>
+        </label>
+        <input type="number" id="shiftPct" class="locked" readonly placeholder="60" data-default="60" min="0" max="100" oninput="flagConstant('shiftPct')"/>
       </div>
     </div>
 
@@ -642,8 +649,8 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 
-const DEFAULTS={carsHH:2.0,aaaCost:9282,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400};
-const CONSTANTS=['aaaCost','buildCost','co2Rate','vehicleVal','gasPrice','carsHH'];
+const DEFAULTS={carsHH:2.0,aaaCost:9282,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400,shiftPct:60};
+const CONSTANTS=['aaaCost','buildCost','co2Rate','vehicleVal','gasPrice','carsHH','shiftPct'];
 const editState={};
 
 // ── CITY DATABASE ──────────────────────────────────────────────────────────────
@@ -1004,7 +1011,7 @@ async function searchCity(){
   } catch(e) { /* census failed */ }
 
   // Step 3: Not found anywhere — manual entry
-  set('aaaCost',DEFAULTS.aaaCost); set('buildCost',DEFAULTS.buildCost);
+  set('aaaCost',DEFAULTS.aaaCost); set('buildCost',DEFAULTS.buildCost); set('shiftPct',DEFAULTS.shiftPct);
   set('co2Rate',DEFAULTS.co2Rate); set('vehicleVal',DEFAULTS.vehicleVal);
   set('gasPrice', STATE_GAS[state.toLowerCase()] || DEFAULTS.gasPrice);
   unlockAll();
@@ -1019,7 +1026,7 @@ async function searchCity(){
 function applyData(d, city, state, label, note) {
   set('population',d.pop); set('households',d.hh); set('carsHH',d.carsHH);
   set('roadMiles',d.roadMiles); set('walkScore',d.walkScore); set('gasPrice',d.gasPrice);
-  set('aaaCost',DEFAULTS.aaaCost); set('buildCost',DEFAULTS.buildCost);
+  set('aaaCost',DEFAULTS.aaaCost); set('buildCost',DEFAULTS.buildCost); set('shiftPct',DEFAULTS.shiftPct);
   set('co2Rate',DEFAULTS.co2Rate); set('vehicleVal',DEFAULTS.vehicleVal);
 
   // Update source labels
@@ -1118,17 +1125,18 @@ function calculate(){
   const carsHH=g('carsHH')||2.0, roads=g('roadMiles')||500, walk=g('walkScore')||35;
   const aaaCost=g('aaaCost')||9282, build=g('buildCost')||20000000;
   const co2g=g('co2Rate')||404, gas=g('gasPrice')||3.15, carVal=g('vehicleVal')||29400;
+  const shift=(g('shiftPct')||DEFAULTS.shiftPct)/100;   // the share of cars replaced; a ★ assumption the user may change
 
   const totalVeh=Math.round(hh*carsHH), vmt=totalVeh*12000;
   const gw=Math.max(1,Math.round(roads/12)), netCost=gw*build;
-  const elim=Math.round(totalVeh*0.60), milesRed=vmt*0.60;
+  const elim=Math.round(totalVeh*shift), milesRed=vmt*shift;
   const vehSav=elim*aaaCost, fuelSav=(milesRed/25)*gas;
   const co2T=(co2g/1e6)*milesRed, ccred=co2T*8;
   const otVeh=elim*carVal, parking=elim*4*3500, oneTime=otVeh+parking;
-  const roadMaint=roads*50000*0.60;
+  const roadMaint=roads*50000*shift;
   const ccA=Math.round(roads*35), wcA=Math.max(100,Math.round(pop*0.002)), wrA=Math.max(200,Math.round(pop*0.004));
   const wcT=wcA*90000/1e6, wrT=wrA*500/1e6, ccT=ccA*6000/1e6;
-  const convA=Math.round(ccA*0.60), fisc=convA*6000+convA*0.17*90000*0.05;
+  const convA=Math.round(ccA*shift), fisc=convA*6000+convA*0.17*90000*0.05;
   const totalA=ccA+wcA+wrA;
   const wcPct=Math.round(wcA/totalA*100), wrPct=Math.round(wrA/totalA*100), ccPct=Math.round(ccA/totalA*100);
   const maxBar=ccT;
@@ -1154,7 +1162,7 @@ function calculate(){
     <div class="out-header" style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;">
       <span>LAND USE &amp; FISCAL IMPACT</span>
       <span style="font-size:10px;letter-spacing:0.5px;font-weight:500;text-transform:none;opacity:0.9">
-        Total acres: ${fN(totalA)} &nbsp;·&nbsp; Convert 60% car-centric (${fN(convA)} ac) &gt; ${fmt(fisc)}/yr fiscal improvement
+        Total acres: ${fN(totalA)} &nbsp;·&nbsp; Convert ${Math.round(shift*100)}% car-centric (${fN(convA)} ac) &gt; ${fmt(fisc)}/yr fiscal improvement
       </span>
     </div>
     <table class="btable" style="table-layout:fixed;">
@@ -1242,6 +1250,7 @@ function getPrompt(){
   const pop=g('population')||0,hh=g('households')||0,carsHH=g('carsHH')||2.0;
   const roads=g('roadMiles')||0,walk=g('walkScore')||0,gas=g('gasPrice')||3.15;
   const aa=g('aaaCost')||9282,bc=g('buildCost')||20000000,co2=g('co2Rate')||404,cv=g('vehicleVal')||29400;
+  const sp=g('shiftPct')||DEFAULTS.shiftPct;
   const isMod=document.getElementById('outputWrap').classList.contains('is-modified');
   return `JPods City Assessment Prompt Template
 Generated: ${new Date().toLocaleDateString()}
@@ -1249,7 +1258,7 @@ City: ${city}, ${state}${isMod?'\nSTATUS: ⚠ MODIFIED ASSUMPTIONS — Not JPods
 ${'='.repeat(54)}
 
 OBJECTIVE:
-Estimate the costs, benefits, and impacts of replacing 60% of
+Estimate the costs, benefits, and impacts of replacing ${sp}% of
 highway transportation with JPods solar-powered podcar networks
 in ${city}, ${state}.
 
@@ -1266,6 +1275,7 @@ JPODS STANDARD ASSUMPTIONS (★ = core — flag if modified):
   ★ CO₂ per vehicle mile:           ${co2}g/mile${co2!==DEFAULTS.co2Rate?' ← MODIFIED':''}
   ★ Gas price (sourced):            $${Number(gas).toFixed(2)}/gallon${gas!==DEFAULTS.gasPrice?' ← MODIFIED':''}
   ★ Average vehicle value:          $${Number(cv).toLocaleString()}${cv!==DEFAULTS.vehicleVal?' ← MODIFIED':''}
+  ★ Cars replaced:                  ${sp}%${sp!==DEFAULTS.shiftPct?' ← MODIFIED':''}
   ★ VMT per vehicle/year:           12,000 miles
   ★ JPods efficiency:               78 Wh/passenger-mile (13× better than cars)
   ★ JPods cost:                     $0.03/passenger-mile (vs $0.38 cars)
@@ -1275,9 +1285,9 @@ JPODS STANDARD ASSUMPTIONS (★ = core — flag if modified):
 INSTRUCTIONS:
 1. Use local ${city}/${state} data first; state averages; national defaults.
 2. Calculate: total vehicles, VMT, guideway miles (road miles ÷ 12), network cost.
-3. Estimate 60% replacement: vehicle savings, fuel, road maintenance, CO₂.
+3. Estimate ${sp}% replacement: vehicle savings, fuel, road maintenance, CO₂.
 4. Assess land use: walkable commercial, walkable recreational, car-centric acres.
-5. Estimate fiscal impact of converting 60% of car-centric acres.
+5. Estimate fiscal impact of converting ${sp}% of car-centric acres.
 6. One-time value: vehicles eliminated × value + parking freed.
 7. Output in JPods standard table format.
 
@@ -1285,7 +1295,7 @@ REQUIRED SECTIONS:
   1.  Executive Summary (3 paragraphs, Strong Towns style)
   2.  Local & Regional Data
   3.  Land Use, Tax Productivity & Walkability
-  4.  Fiscal Impact of Converting 60% of Car-Centric Acres
+  4.  Fiscal Impact of Converting ${sp}% of Car-Centric Acres
   5.  One-Time Value Creation
   6.  Annual Operational Savings
   7.  JPods Network Cost Estimate
@@ -1311,10 +1321,25 @@ function showModal(){document.getElementById('promptPre').textContent=getPrompt(
 function closeModal(){document.getElementById('promptModal').classList.remove('open');}
 document.getElementById('promptModal').addEventListener('click',function(e){if(e.target===this)closeModal();});
 
+// Saved and printed files are named country_state_city_yyyy_mm_dd (Bill, 2026-12-08), the same rule as 5x5FreeMarket.com.
+// The second box holds a US state, a Canadian province, or (outside both) the country's two-letter code.
+const CA_PROV=['ab','bc','mb','nb','nl','ns','nt','nu','on','pe','qc','sk','yt'];
+function fileName(ext){
+  const slug=t=>String(t||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  const st=slug(gs('stateAbbr')), d=new Date();
+  const place=STATE_GAS[st]!==undefined?['us',st]:CA_PROV.includes(st)?['ca',st]:[st,''];
+  const date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('_');
+  return place.concat(slug(gs('cityName'))).filter(Boolean).concat(date).join('_')+ext;
+}
+// A browser names a printed PDF from the page title, so the title carries the file name while printing.
+let titleBeforePrint='';
+window.addEventListener('beforeprint',()=>{titleBeforePrint=document.title; if(gs('cityName')) document.title=fileName('');});
+window.addEventListener('afterprint',()=>{if(titleBeforePrint) document.title=titleBeforePrint;});
+
 function downloadTxt(){
   const city=gs('cityName')||'City';
   const b=new Blob([getPrompt()],{type:'text/plain'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`JPods_Prompt_${city.replace(/\s+/g,'_')}.txt`;a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fileName('.txt');a.click();
 }
 
 async function downloadDocx(){
@@ -1345,7 +1370,7 @@ async function downloadDocx(){
   const doc=new Document({styles:{default:{document:{run:{font:"Arial",size:18}}}},sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1440,right:1440,bottom:1440,left:1440}}},children}]});
   const buf=await Packer.toBuffer(doc);
   const b=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`JPods_Prompt_${city.replace(/\s+/g,'_')}.docx`;a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fileName('.docx');a.click();
 }
 
 // ── TAB SWITCHING ────────────────────────────────────────────
