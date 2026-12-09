@@ -433,6 +433,7 @@
   <button class="pt-tab" onclick="switchTab('energy',this)">Energy &amp; Carbon</button>
   <button class="pt-tab" onclick="switchTab('cost',this)">Cost Model</button>
   <button class="pt-tab" onclick="switchTab('library',this)">Library</button>
+  <button class="pt-tab" onclick="document.getElementById('noteModal').classList.add('open')">Design Limitation</button>
   <a class="pt-tab pt-ext" href="https://meshmobility.com" target="_blank" rel="noopener">Mesh Mobility</a>
   <a class="pt-tab pt-cta" href="https://jpods.com/#contact" target="_blank" rel="noopener">Get Involved</a>
 </div>
@@ -593,6 +594,14 @@
 </div>
 
 <!-- PROMPT MODAL -->
+<!-- How the figures are to be read (Bill, 2026-12-08): a dialog from the menu, not space on the page. The text is ESTIMATE_NOTE. -->
+<div class="moverlay" id="noteModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="mdialog">
+    <div class="mhead"><h3>Design Limitation</h3><button class="mclose" onclick="document.getElementById('noteModal').classList.remove('open')">✕</button></div>
+    <div class="mbody"><p id="notePara"></p></div>
+    <div class="mfoot"><button class="mbtn p" onclick="document.getElementById('noteModal').classList.remove('open')">Close</button></div>
+  </div>
+</div>
 <div class="moverlay" id="promptModal">
   <div class="mdialog">
     <div class="mhead"><h3>JPods Assessment Prompt Template</h3><button class="mclose" onclick="closeModal()">✕</button></div>
@@ -651,6 +660,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Bill, 2026-12-08: how these figures are to be read, shown with every result and in every prompt. The same words are on 5x5FreeMarket.com.
 const ESTIMATE_NOTE='A wild guess at a mature network, based on government data. Actual networks will start in niches and deploy out based on market realities. Within each of the three layers of the Physical Internet there are niches for alternatives: within the Middle-Mile, suspended, wheels-down and cable systems each have places where they have the advantage. A free market is needed to refine the alternatives to match the desires of the Wisdom of the Many.';
+document.getElementById('notePara').textContent=ESTIMATE_NOTE;
 const DEFAULTS={carsHH:2.0,aaaCost:9282,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400,shiftPct:60};
 const CONSTANTS=['aaaCost','buildCost','co2Rate','vehicleVal','gasPrice','carsHH','shiftPct'];
 const editState={};
@@ -1222,7 +1232,7 @@ function calculate(){
       <button class="narr-btn" onclick="genNarrative('${cityLbl}',${pop},${hh},${totalVeh},${netCost},${vehSav},${oneTime},${co2T},${gw},${walk})">Generate Full Narrative ✦</button>
     </div>
     <div class="narr-box" id="narrBox"></div>
-    <div class="sources-line"><b>Note:</b> ${ESTIMATE_NOTE}<br>Sources: AAA 2023 | FHWA/DOE TEDB | US Census | Walk Score® | jpods.com/metrics | Strong Towns | Urban3 | NHTSA${isMod?' | ⚠️ MODIFIED ASSUMPTIONS':''}
+    <div class="sources-line">Sources: AAA 2023 | FHWA/DOE TEDB | US Census | Walk Score® | jpods.com/metrics | Strong Towns | Urban3 | NHTSA${isMod?' | ⚠️ MODIFIED ASSUMPTIONS':''}
     <br><a href="https://www.5x5FreeMarket.com" target="_blank" style="color:#39ff14">5×5 Standard</a> |
     <a href="https://library.jpods.com/congressionalstudy/" target="_blank" style="color:#aaa">Congressional Study (1975)</a> |
     <a href="https://library.jpods.com/nj2007/" target="_blank" style="color:#aaa">NJ Legislature Study</a> |
