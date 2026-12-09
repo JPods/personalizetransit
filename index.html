@@ -375,7 +375,7 @@
       border: 1px solid #ccc !important; border-radius: 4px !important;
       margin-bottom: 10px !important; overflow: visible !important;
       display: grid !important;
-      grid-template-columns: repeat(3, 1fr) !important; }
+      grid-template-columns: repeat(4, 1fr) !important; }
     .panel-header { grid-column: 1 / -1 !important;
       padding: 6px 10px !important; font-size: 10px !important; }
     .data-section { padding: 6px 10px !important;
@@ -512,6 +512,25 @@
         <input type="number" id="gasPrice" class="locked" readonly step="0.01" placeholder="—" data-default="3.15" oninput="flagConstant('gasPrice')"/>
         <div class="src" id="src-gasPrice">EIA state avg (US) / Statistics Canada (CA) — converted to USD/gal equiv.</div>
       </div>
+    </div>
+
+    <!-- CITY BUDGET: Tulsa FY26 per person is the typical-city guess until the city's own budget is typed in (Bill 12-09) -->
+    <div class="data-section">
+      <div class="sec-title-row">
+        <span class="sec-title">City Budget <span style="color:var(--orange);font-size:9px;letter-spacing:0;text-transform:none">— type in your city's figures</span></span>
+        <button class="edit-btn" id="edt-budget" onclick="toggleEdit('budget',['cityTaxes','citySpend'])">Edit</button>
+      </div>
+      <div class="field">
+        <label>City taxes ($ millions/yr)</label>
+        <input type="number" id="cityTaxes" class="locked" readonly step="0.1" placeholder="—"/>
+        <div class="src" id="src-cityTaxes">Property, sales, use, franchise and hotel taxes</div>
+      </div>
+      <div class="field">
+        <label>City spending, tax-supported ($ millions/yr)</label>
+        <input type="number" id="citySpend" class="locked" readonly step="0.1" placeholder="—"/>
+        <div class="src" id="src-citySpend">Operating + capital, less water, sewer, stormwater and refuse</div>
+      </div>
+      <div style="font-size:10px;margin-top:2px"><a id="budgetSearch" href="https://www.google.com/search?q=city+adopted+budget+fund+summaries" target="_blank" rel="noopener">Find this city's budget &#8599;</a></div>
     </div>
 
     <!-- JPODS CONSTANTS -->
@@ -665,6 +684,14 @@ document.addEventListener('DOMContentLoaded', function() {
 // Bill, 2026-12-08: how these figures are to be read, shown with every result and in every prompt. The same words are on 5x5FreeMarket.com.
 const ESTIMATE_NOTE='A wild guess at a mature network, based on government data. Actual networks will start in niches and deploy out based on market realities. Within each of the three layers of the Physical Internet there are niches for alternatives: within the Middle-Mile, suspended, wheels-down and cable systems each have places where they have the advantage. A free market is needed to refine the alternatives to match the desires of the Wisdom of the Many.';
 document.getElementById('notePara').textContent=ESTIMATE_NOTE;
+// The typical city is Tulsa, from the City of Tulsa FY26 adopted budget (executive summary + fund summaries):
+// taxes $580.3M; total $1,105.5M less ~$396M enterprise (water, sewer, stormwater, refuse) = $709.5M tax-supported.
+// Pop 413,000. A city's own budget, typed into City Budget, replaces these.
+const TYPICAL_CITY={name:'Tulsa, OK FY26',pop:413000,taxes:580.3e6,spend:709.5e6,
+  src:'https://www.cityoftulsa.org/government/departments/finance/financial-reports/city-budget/'};
+// How each land type shares the taxes and the costs: Tulsa County land-tax estimate (5x5 tulsa-land-tax.json).
+// An estimate; the split by acre is what cities should report and do not.
+const LAND_SHARE={wc:{tax:0.300,cost:0.022},wr:{tax:0.001,cost:0.021},cc:{tax:0.699,cost:0.957}};
 const DEFAULTS={carsHH:2.0,aaaCost:9282,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400,shiftPct:60};
 const CONSTANTS=['aaaCost','buildCost','co2Rate','vehicleVal','gasPrice','carsHH','shiftPct'];
 const editState={};
@@ -1031,7 +1058,7 @@ async function searchCity(){
   set('co2Rate',DEFAULTS.co2Rate); set('vehicleVal',DEFAULTS.vehicleVal);
   set('gasPrice', STATE_GAS[state.toLowerCase()] || DEFAULTS.gasPrice);
   unlockAll();
-  ['demo','infra','const'].forEach(s=>document.getElementById('edt-'+s).classList.remove('visible'));
+  ['demo','infra','budget','const'].forEach(s=>document.getElementById('edt-'+s).classList.remove('visible'));
   document.getElementById('lockedHint').classList.add('hidden');
   document.getElementById('calcBtn').disabled=false;
   status.innerHTML='⚠ "'+city+', '+state.toUpperCase()+'" not found in Census database. <strong>Enter your data manually below.</strong> Outside the US, use figures for your area; the ★ assumptions are US averages — adjust them to your country.';
@@ -1044,6 +1071,7 @@ function applyData(d, city, state, label, note) {
   set('roadMiles',d.roadMiles); set('walkScore',d.walkScore); set('gasPrice',d.gasPrice);
   set('aaaCost',DEFAULTS.aaaCost); set('buildCost',DEFAULTS.buildCost); set('shiftPct',DEFAULTS.shiftPct);
   set('co2Rate',DEFAULTS.co2Rate); set('vehicleVal',DEFAULTS.vehicleVal);
+  setBudget(d.pop, city, state);
 
   // Update source labels
   const srcLabels = {
@@ -1060,7 +1088,7 @@ function applyData(d, city, state, label, note) {
   });
 
   lockAll();
-  ['demo','infra','const'].forEach(s=>document.getElementById('edt-'+s).classList.add('visible'));
+  ['demo','infra','budget','const'].forEach(s=>document.getElementById('edt-'+s).classList.add('visible'));
   document.getElementById('lockedHint').classList.remove('hidden');
   document.getElementById('calcBtn').disabled=false;
 
@@ -1070,6 +1098,19 @@ function applyData(d, city, state, label, note) {
   document.getElementById('searchStatus').innerHTML=`${label} <strong>${displayName}, ${stateUp}</strong>${metaNote}`;
   document.getElementById('searchStatus').className='search-status found';
   calculate();
+}
+
+// Budget: Tulsa's own figures for Tulsa; for any other city, Tulsa per person × population, marked a guess.
+function setBudget(pop, city, state){
+  const isTulsa=(city||'').trim().toLowerCase()==='tulsa'&&(state||'').trim().toLowerCase()==='ok';
+  const k=isTulsa?1:(pop||0)/TYPICAL_CITY.pop;
+  set('cityTaxes', pop?(TYPICAL_CITY.taxes*k/1e6).toFixed(1):'');
+  set('citySpend', pop?(TYPICAL_CITY.spend*k/1e6).toFixed(1):'');
+  const lbl=isTulsa?'City of Tulsa FY26 adopted budget':'Guess: Tulsa FY26 per person × population. Replace with this city\'s budget.';
+  ['cityTaxes','citySpend'].forEach(id=>{const el=document.getElementById('src-'+id); if(el){el.textContent=lbl; el.classList.add('show');}});
+  const q=encodeURIComponent(((city||'')+' '+(state||'')+' adopted budget fund summaries').trim());
+  const a=document.getElementById('budgetSearch');
+  if(a) a.href=isTulsa?TYPICAL_CITY.src:'https://www.google.com/search?q='+q;
 }
 
 function lockAll(){
@@ -1195,8 +1236,14 @@ function calculate(){
   const otVeh=elim*carVal, parking=elim*4*3500, oneTime=otVeh+parking;
   const roadMaint=roads*50000*shift;
   const ccA=Math.round(roads*35), wcA=Math.max(100,Math.round(pop*0.002)), wrA=Math.max(200,Math.round(pop*0.004));
-  const wcT=wcA*90000/1e6, wrT=wrA*500/1e6, ccT=ccA*6000/1e6;
-  const convA=Math.round(ccA*shift), fisc=convA*6000+convA*0.17*90000*0.05;
+  // Totals from the city budget (typed, or the Tulsa-per-person guess); split by land type with LAND_SHARE.
+  const taxes=(g('cityTaxes')*1e6)||pop*TYPICAL_CITY.taxes/TYPICAL_CITY.pop;
+  const spend=(g('citySpend')*1e6)||pop*TYPICAL_CITY.spend/TYPICAL_CITY.pop;
+  const perAcre=(k,a)=>(taxes*LAND_SHARE[k].tax-spend*LAND_SHARE[k].cost)/a;
+  const wcPA=perAcre('wc',wcA), wrPA=perAcre('wr',wrA), ccPA=perAcre('cc',ccA);
+  const wcTaxPA=taxes*LAND_SHARE.wc.tax/wcA;
+  const budgetGuess=!g('cityTaxes')||(document.getElementById('src-cityTaxes').textContent.startsWith('Guess')&&Math.abs(g('cityTaxes')*1e6-pop*TYPICAL_CITY.taxes/TYPICAL_CITY.pop)<1e5);
+  const convA=Math.round(ccA*shift), fisc=convA*Math.max(0,-ccPA)+convA*0.17*wcTaxPA*0.05;
   const totalA=ccA+wcA+wrA;
   const wcPct=Math.round(wcA/totalA*100), wrPct=Math.round(wrA/totalA*100), ccPct=Math.round(ccA/totalA*100);
   const isMod=document.getElementById('outputWrap').classList.contains('is-modified');
@@ -1224,10 +1271,10 @@ function calculate(){
       </span>
     </div>
     <div style="background:#fff;padding:8px 6px">${landPieSVG([
-      {name:'Walkable Commercial', acres:wcA, perAcre:90000, color:'#1a9850', walk:true},
-      {name:'Walkable Recreational', acres:wrA, perAcre:500, color:'#e0a100', walk:true},
-      {name:'Car-Centric', acres:ccA, perAcre:-6000, color:'#d73027'}])}</div>
-    <div class="subnote">These are the figures we think every government should report to its citizens: what each acre pays in taxes and what it costs to serve. Most do not. This tool can only guess at them from the best sources it can find; a city's own data should replace them.</div>
+      {name:'Walkable Commercial', acres:wcA, perAcre:wcPA, color:'#1a9850', walk:true},
+      {name:'Walkable Recreational', acres:wrA, perAcre:wrPA, color:'#e0a100', walk:true},
+      {name:'Car-Centric', acres:ccA, perAcre:ccPA, color:'#d73027'}])}</div>
+    <div class="subnote">City taxes ${fmt(taxes)} and tax-supported spending ${fmt(spend)}: ${budgetGuess?'a guess: Tulsa FY26 per person × population':'from the City Budget section'}. The split by land type is an estimate from Tulsa County. These are the figures we think every government should report to its citizens: what each acre pays in taxes and what it costs to serve. Most do not. This tool can only guess at them from the best sources it can find; a city's own data should replace them.</div>
     <div class="out-header">JPODS NETWORK — PRIVATELY FUNDED</div>
     <table class="dtable">
       <tr class="hi"><td class="dlbl">${gw} guideway miles &nbsp;|&nbsp; ${gw} stations</td><td class="dval">7 yr payback*</td></tr>
