@@ -1125,6 +1125,50 @@ function checkModified(){
 }
 
 // ── FORMAT ──
+// The land pie with the money drawn out to the right: the same form as 5x5freemarket
+// sources/charts/land_pie_chart.py (the Tulsa chart, Bill 2026-12-09). The pie is the city's acres; the
+// walkable slices sit at three o'clock, pulled out; a leader runs from each slice to its bar, taxes less
+// cost to serve a year, from one zero line. All are ★ estimates, so the bars are dashed.
+function landPieSVG(rows){
+  const W=900,H=340,CX=150,CY=175,R=135,PULL=26,LX=360,ZX=700,NW=180,PW=150,TOP=60,GAP=72;
+  const tot=rows.reduce((t,r)=>t+r.acres,0);
+  rows=rows.map(r=>({...r,net:r.acres*r.perAcre}));
+  const mx=Math.max(...rows.map(r=>r.net)), mn=Math.min(...rows.map(r=>r.net));
+  const sc=Math.min(NW/Math.max(-mn,1),PW/Math.max(mx,1));
+  const m$=v=>(v<0?'−':v>0?'+':'')+(Math.abs(v)>=1e6?'$'+(Math.abs(v)/1e6).toFixed(Math.abs(v)<1e7?1:0)+'M':'$'+Math.round(Math.abs(v)).toLocaleString());
+  const P=(a,r,dx)=>[CX+dx+r*Math.cos(a),CY+r*Math.sin(a)];
+  let a=-Math.PI*rows[0].acres/tot, out=[], anchors=[];
+  rows.forEach((r,i)=>{
+    const b=a+2*Math.PI*r.acres/tot, dx=r.walk?PULL:0, [x0,y0]=P(a,R,dx), [x1,y1]=P(b,R,dx);
+    out.push(`<path d="M${CX+dx},${CY} L${x0.toFixed(1)},${y0.toFixed(1)} A${R},${R} 0 ${b-a>Math.PI?1:0} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${r.color}" stroke="#fff" stroke-width="1.5"/>`);
+    const h=Math.min(0.5,(b-a)/2), la=r.walk?(a+b)/2:(a>0&&a<Math.PI?a+h:b-h);
+    anchors.push(P(la,R+4,dx)); a=b;
+  });
+  const order=rows.map((_,i)=>i).sort((i,j)=>anchors[i][1]-anchors[j][1]);
+  out.push(`<text x="${CX}" y="22" class="h" text-anchor="middle">The land: ${tot.toLocaleString()} acres</text>`,
+    `<text x="${ZX}" y="22" class="h" text-anchor="middle">Taxes less cost to serve, a year</text>`,
+    `<text x="${ZX-8}" y="40" class="s" text-anchor="end">◀ loss</text><text x="${ZX+8}" y="40" class="s">gain ▶</text>`);
+  order.forEach((i,k)=>{
+    const r=rows[i], y=TOP+k*GAP, [ax,ay]=anchors[i], w=Math.abs(r.net)*sc, x=r.net<0?ZX-w:ZX;
+    out.push(`<path d="M${ax.toFixed(1)},${ay.toFixed(1)} C${(ax+50).toFixed(1)},${ay.toFixed(1)} ${LX-50},${y+11} ${LX},${y+11}" stroke="#666" fill="none"/>`,
+      `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="2.5" fill="#666"/>`,
+      `<text x="${LX+6}" y="${y+8}" class="n">${r.name}</text>`,
+      `<text x="${LX+6}" y="${y+26}" class="s">${(100*r.acres/tot).toFixed(1)}% of the land</text>`,
+      `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${r.net<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width=".8" stroke-dasharray="5 3"/>`,
+      w>80?`<text x="${(x+w/2).toFixed(1)}" y="${y+11}" class="p" style="fill:#fff" text-anchor="middle">${m$(r.net)}</text>`
+          :`<text x="${r.net<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${r.net<0?'#b2182b':'#1a7a40'}" text-anchor="${r.net<0?'end':'start'}">${m$(r.net)}</text>`,
+      `<text x="${ZX-NW}" y="${y+34}" class="s">${r.acres.toLocaleString()} acres × ${m$(r.perAcre)} an acre</text>`);
+  });
+  const all=rows.reduce((t,r)=>t+r.net,0), y=TOP+rows.length*GAP, w=Math.abs(all)*sc, x=all<0?ZX-w:ZX;
+  out.push(`<line x1="${LX}" y1="${y-14}" x2="${W-10}" y2="${y-14}" stroke="#999"/>`,
+    `<text x="${LX+6}" y="${y+11}" class="n">All</text>`,
+    `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${all<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width=".8" stroke-dasharray="5 3"/>`,
+    `<text x="${all<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${all<0?'#b2182b':'#1a7a40'}" text-anchor="${all<0?'end':'start'}">${m$(all)}</text>`,
+    `<line x1="${ZX}" y1="48" x2="${ZX}" y2="${y+22}" stroke="#333" stroke-width="1.2"/>`,
+    `<text x="10" y="${H-6}" class="s">Dashed: estimate (★ assumptions). Walkable slices drawn true to size and pulled out of the pie.</text>`);
+  return `<svg class="lp" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Land use pie and net taxes a year"><style>.lp text{font-family:Helvetica,Arial,sans-serif;fill:#222}.lp .h,.lp .n{font-size:14px;font-weight:bold}.lp .s{font-size:11px;fill:#555}.lp .p{font-size:13px;font-weight:bold}</style>${out.join('')}</svg>`;
+}
+
 function fmt(n){
   if(n>=1e9) return '$'+(n/1e9).toFixed(2)+'B';
   if(n>=1e6) return '$'+(n/1e6).toFixed(0)+'M';
@@ -1154,8 +1198,6 @@ function calculate(){
   const convA=Math.round(ccA*shift), fisc=convA*6000+convA*0.17*90000*0.05;
   const totalA=ccA+wcA+wrA;
   const wcPct=Math.round(wcA/totalA*100), wrPct=Math.round(wrA/totalA*100), ccPct=Math.round(ccA/totalA*100);
-  const maxBar=ccT;
-  function bp(v){return Math.min(48,Math.round(Math.abs(v)/maxBar*48));}
   const isMod=document.getElementById('outputWrap').classList.contains('is-modified');
   const cityLbl=city+(state?', '+state:'');
 
@@ -1180,41 +1222,10 @@ function calculate(){
         Total acres: ${fN(totalA)} &nbsp;·&nbsp; Convert ${Math.round(shift*100)}% car-centric (${fN(convA)} ac) &gt; ${fmt(fisc)}/yr fiscal improvement
       </span>
     </div>
-    <table class="btable" style="table-layout:fixed;">
-      <colgroup>
-        <col style="width:22%"><col style="width:10%"><col style="width:10%"><col style="width:36%"><col style="width:22%">
-      </colgroup>
-      <thead><tr style="border-bottom:1px solid #ddd;">
-        <td style="font-size:10px;font-weight:600;color:#888;letter-spacing:1px;text-transform:uppercase;padding:6px 14px">Category</td>
-        <td style="font-size:10px;font-weight:600;color:#888;letter-spacing:1px;text-transform:uppercase;padding:6px 6px;text-align:center">Net/Acre</td>
-        <td style="font-size:10px;font-weight:600;color:#888;letter-spacing:1px;text-transform:uppercase;padding:6px 6px;text-align:center">% Acres</td>
-        <td style="font-size:10px;font-weight:600;color:#888;letter-spacing:1px;text-transform:uppercase;padding:6px 14px;text-align:center">← Loss &nbsp;|&nbsp; Gain →</td>
-        <td style="font-size:10px;font-weight:600;color:#888;letter-spacing:1px;text-transform:uppercase;padding:6px 10px;text-align:right">Extended</td>
-      </tr></thead>
-      <tbody>
-        <tr style="background:${isMod?'#FEF9EE':'#E2EFDA'}">
-          <td class="bcat">Walkable Commercial</td>
-          <td style="font-family:'DM Mono',monospace;font-size:12px;font-weight:600;text-align:center;color:${isMod?'#B45309':'#1A6B2F'};padding:7px 6px">+$90K</td>
-          <td style="font-family:'DM Mono',monospace;font-size:12px;text-align:center;color:#555;padding:7px 6px">${wcPct}%</td>
-          <td class="bcell"><div class="bwrap"><div class="bctr"></div><div class="bright" style="width:${bp(wcT)}%"></div></div></td>
-          <td style="font-family:'DM Mono',monospace;font-size:12px;font-weight:600;text-align:right;padding:7px 10px;color:${isMod?'#B45309':'#1A6B2F'}">+${fmt(wcT*1e6)}</td>
-        </tr>
-        <tr style="background:#f9f9f9">
-          <td class="bcat">Walkable Recreational</td>
-          <td style="font-family:'DM Mono',monospace;font-size:12px;font-weight:600;text-align:center;color:${isMod?'#B45309':'#1A6B2F'};padding:7px 6px">+$500</td>
-          <td style="font-family:'DM Mono',monospace;font-size:12px;text-align:center;color:#555;padding:7px 6px">${wrPct}%</td>
-          <td class="bcell"><div class="bwrap"><div class="bctr"></div><div class="bright" style="width:${bp(wrT)}%"></div></div></td>
-          <td style="font-family:'DM Mono',monospace;font-size:12px;font-weight:600;text-align:right;padding:7px 10px;color:${isMod?'#B45309':'#1A6B2F'}">+${fmt(wrT*1e6)}</td>
-        </tr>
-        <tr style="background:${isMod?'#FEF3C7':'#FCE4D6'}">
-          <td class="bcat">Car-Centric</td>
-          <td style="font-family:'DM Mono',monospace;font-size:12px;font-weight:600;text-align:center;color:${isMod?'#92400E':'#C55A11'};padding:7px 6px">-$6K</td>
-          <td style="font-family:'DM Mono',monospace;font-size:12px;text-align:center;color:#555;padding:7px 6px">${ccPct}%</td>
-          <td class="bcell"><div class="bwrap"><div class="bctr"></div><div class="bleft" style="width:${bp(ccT)}%"></div></div></td>
-          <td style="font-family:'DM Mono',monospace;font-size:12px;font-weight:600;text-align:right;padding:7px 10px;color:${isMod?'#92400E':'#C55A11'}">-${fmt(ccT*1e6)}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div style="background:#fff;padding:8px 6px">${landPieSVG([
+      {name:'Walkable Commercial', acres:wcA, perAcre:90000, color:'#1a9850', walk:true},
+      {name:'Walkable Recreational', acres:wrA, perAcre:500, color:'#e0a100', walk:true},
+      {name:'Car-Centric', acres:ccA, perAcre:-6000, color:'#d73027'}])}</div>
     <div class="out-header">JPODS NETWORK — PRIVATELY FUNDED</div>
     <table class="dtable">
       <tr class="hi"><td class="dlbl">${gw} guideway miles &nbsp;|&nbsp; ${gw} stations</td><td class="dval">7 yr payback*</td></tr>
@@ -1644,12 +1655,12 @@ function populateLibrary() {
   <h2>Real Estate <span>Impact</span></h2>
   <p class="tab-intro">How does walkable infrastructure change land value, tax revenue, and development costs? Use this prompt to analyze your city's real estate economics.</p>
 
-  <!-- Drawn by 5x5freemarket/sources/charts/land_tax_chart.py from tulsa-land-tax.json; copy it here again when it is redrawn. -->
-  <img src="images/ingenuity/tulsa-land-tax.svg" alt="Tulsa County: share of the land, of the taxes it pays and of the cost to serve it, for walkable commercial, walkable recreational and car-centric areas, beside walkable places in the 35 largest US metros: 1.2% of the land, 19.1% of GDP" class="tab-graphic" style="background:#fff">
+  <!-- Drawn by 5x5freemarket/sources/charts/land_pie_chart.py from tulsa-land-tax.json; copy it here again when it is redrawn. -->
+  <img src="images/ingenuity/tulsa-land-pie.svg" alt="Tulsa County: a pie of the land, with each kind of place's taxes less its cost to serve, a year, drawn out to the right. Walkable commercial, 0.7% of the land, gains $401 million; car-centric, 69.9%, loses $638 million; undeveloped, 26.5%, loses $2 million; the county loses $274 million" class="tab-graphic" style="background:#fff">
 
   <div class="prompt-box">
     <h3>The Fiscal Argument</h3>
-    <p>Walkable commercial land (0.7% of county acres) pays 24% of the taxes and generates net +$401M. Car-centric land (96.4% of acres) takes 97% of the cost to serve and loses -$879M after infrastructure costs: a small loss on each acre, times 351,800 acres. It is the national pattern: walkable places are 1.2% of the land of the 35 largest US metros and make 19.1% of US GDP (<a href="https://www.weforum.org/stories/2023/03/why-walkable-urban-areas-are-america-s-efficient-economic-engines/" target="_blank" rel="noopener" style="color:#F59E0B">Foot Traffic Ahead 2023, World Economic Forum</a>). The Tulsa per-acre taxes and costs are estimates. This prompt helps you run the same analysis for your city.</p>
+    <p>Walkable commercial land (0.7% of county acres) pays 30% of the taxes and generates net +$401M. Car-centric land (69.9% of acres) loses -$638M after infrastructure costs: a small loss on each acre, times 255,012 acres. The farms (26.5%) pay little and cost little. It is the national pattern: walkable places are 1.2% of the land of the 35 largest US metros and make 19.1% of US GDP (<a href="https://www.weforum.org/stories/2023/03/why-walkable-urban-areas-are-america-s-efficient-economic-engines/" target="_blank" rel="noopener" style="color:#F59E0B">Foot Traffic Ahead 2023, World Economic Forum</a>). The Tulsa per-acre taxes and costs are estimates: the people paid to decide how land is used and taxed should keep these figures, and do not. A guess is an attempt; pushback is the reason to publish better ones. This prompt helps you run the same analysis for your city.</p>
   </div>
 
   <div class="prompt-box">
