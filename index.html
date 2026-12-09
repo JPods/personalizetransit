@@ -1130,7 +1130,7 @@ function checkModified(){
 // walkable slices sit at three o'clock, pulled out; a leader runs from each slice to its bar, taxes less
 // cost to serve a year, from one zero line. All are ★ estimates, so the bars are dashed.
 function landPieSVG(rows){
-  const W=900,H=272,CX=115,CY=146,R=95,PULL=20,LX=300,ZX=690,NW=180,PW=150,TOP=56,GAP=56;   // R cut 30% so the page prints on one sheet (Bill 12-09)
+  const W=900,H=236,CX=90,CY=128,R=66,PULL=14,LX=220,ZX=660,NW=180,PW=150,TOP=50,GAP=46;   // R cut 30% twice so the page prints on one sheet (Bill 12-09)
   const tot=rows.reduce((t,r)=>t+r.acres,0);
   rows=rows.map(r=>({...r,net:r.acres*r.perAcre}));
   const mx=Math.max(...rows.map(r=>r.net)), mn=Math.min(...rows.map(r=>r.net));
@@ -1157,10 +1157,10 @@ function landPieSVG(rows){
       `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${r.net<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width=".8" stroke-dasharray="5 3"/>`,
       w>80?`<text x="${(x+w/2).toFixed(1)}" y="${y+11}" class="p" style="fill:#fff" text-anchor="middle">${m$(r.net)}</text>`
           :`<text x="${r.net<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${r.net<0?'#b2182b':'#1a7a40'}" text-anchor="${r.net<0?'end':'start'}">${m$(r.net)}</text>`,
-      `<text x="${ZX-NW}" y="${y+34}" class="s">${r.acres.toLocaleString()} acres × ${m$(r.perAcre)} an acre</text>`);
+      `<text x="${ZX-NW}" y="${y+31}" class="s">${r.acres.toLocaleString()} acres × ${m$(r.perAcre)} an acre</text>`);
   });
   const all=rows.reduce((t,r)=>t+r.net,0), y=TOP+rows.length*GAP, w=Math.abs(all)*sc, x=all<0?ZX-w:ZX;
-  out.push(`<line x1="${LX}" y1="${y-14}" x2="${W-10}" y2="${y-14}" stroke="#999"/>`,
+  out.push(`<line x1="${LX}" y1="${y-9}" x2="${W-10}" y2="${y-9}" stroke="#999"/>`,
     `<text x="${LX+6}" y="${y+11}" class="n">All</text>`,
     `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${all<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width=".8" stroke-dasharray="5 3"/>`,
     `<text x="${all<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${all<0?'#b2182b':'#1a7a40'}" text-anchor="${all<0?'end':'start'}">${m$(all)}</text>`,
