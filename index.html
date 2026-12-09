@@ -649,6 +649,8 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 
+// Bill, 2026-12-08: how these figures are to be read, shown with every result and in every prompt. The same words are on 5x5FreeMarket.com.
+const ESTIMATE_NOTE='A wild guess at a mature network, based on government data. Actual networks will start in niches and deploy out based on market realities.';
 const DEFAULTS={carsHH:2.0,aaaCost:9282,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400,shiftPct:60};
 const CONSTANTS=['aaaCost','buildCost','co2Rate','vehicleVal','gasPrice','carsHH','shiftPct'];
 const editState={};
@@ -902,7 +904,7 @@ async function fetchCensusData(cityName, stateAbbr) {
   // Strategy 1: Fetch all places in state and match by name
   // This is the most reliable approach — Census ACS place list is well-structured
   try {
-    const acsUrl = `https://api.census.gov/data/2022/acs/acs5?get=NAME,${vars}&for=place:*&in=state:${stateFips}&key=${censusKey}`;
+    const acsUrl = `https://api.census.gov/data/2024/acs/acs5?get=NAME,${vars}&for=place:*&in=state:${stateFips}&key=${censusKey}`;
     const acsResp = await fetch(acsUrl, { signal: AbortSignal.timeout(8000) });
     if (!acsResp.ok) throw new Error('ACS HTTP ' + acsResp.status);
     const acsData = await acsResp.json();
@@ -936,7 +938,7 @@ async function fetchCensusData(cityName, stateAbbr) {
                 || geoData?.result?.geographies?.['Census Designated Places'];
     if (places && places.length > 0) {
       const placeFips = places[0].PLACE;
-      const acsUrl = `https://api.census.gov/data/2022/acs/acs5?get=NAME,${vars}&for=place:${placeFips}&in=state:${stateFips}&key=${censusKey}`;
+      const acsUrl = `https://api.census.gov/data/2024/acs/acs5?get=NAME,${vars}&for=place:${placeFips}&in=state:${stateFips}&key=${censusKey}`;
       const acsResp = await fetch(acsUrl, { signal: AbortSignal.timeout(6000) });
       const acsData = await acsResp.json();
       if (acsData && acsData.length >= 2) {
@@ -964,8 +966,8 @@ function parseCensusRow(headers, row, stateAbbr) {
   // Cars per household from ACS vehicle availability
   let carsHH = 2.0;
   if (hh > 0 && totalVehicles > 0) {
-    carsHH = Math.round((totalVehicles / hh) * 10) / 10;
-    carsHH = Math.max(0.5, Math.min(3.5, carsHH));
+    // Two decimals and no clamp: the same figure 5x5FreeMarket.com's questionnaire shows (Bill, 2026-12-08, Q93: "use the same data").
+    carsHH = Math.round((totalVehicles / hh) * 100) / 100;
   }
 
   // Road miles: use population × state road-miles-per-capita factor
@@ -1031,8 +1033,8 @@ function applyData(d, city, state, label, note) {
 
   // Update source labels
   const srcLabels = {
-    population: d.fromCensus ? 'US Census ACS 2022 (5-yr)' : 'US Census Bureau',
-    households: d.fromCensus ? 'US Census ACS 2022 (5-yr)' : 'US Census Bureau',
+    population: d.fromCensus ? 'US Census ACS 2020-2024 (5-yr)' : 'US Census Bureau',
+    households: d.fromCensus ? 'US Census ACS 2020-2024 (5-yr)' : 'US Census Bureau',
     carsHH:     d.fromCensus ? 'US Census ACS B25046 (vehicles available)' : 'ACS / FHWA state average',
     roadMiles:  d.fromCensus ? 'FHWA state avg × population' : 'FHWA / state DOT estimate',
     walkScore:  d.fromCensus ? 'State average (Walk Score® state data)' : 'Walk Score® index',
@@ -1220,7 +1222,7 @@ function calculate(){
       <button class="narr-btn" onclick="genNarrative('${cityLbl}',${pop},${hh},${totalVeh},${netCost},${vehSav},${oneTime},${co2T},${gw},${walk})">Generate Full Narrative ✦</button>
     </div>
     <div class="narr-box" id="narrBox"></div>
-    <div class="sources-line">Sources: AAA 2023 | FHWA/DOE TEDB | US Census | Walk Score® | jpods.com/metrics | Strong Towns | Urban3 | NHTSA${isMod?' | ⚠️ MODIFIED ASSUMPTIONS':''}
+    <div class="sources-line"><b>Note:</b> ${ESTIMATE_NOTE}<br>Sources: AAA 2023 | FHWA/DOE TEDB | US Census | Walk Score® | jpods.com/metrics | Strong Towns | Urban3 | NHTSA${isMod?' | ⚠️ MODIFIED ASSUMPTIONS':''}
     <br><a href="https://www.5x5FreeMarket.com" target="_blank" style="color:#39ff14">5×5 Standard</a> |
     <a href="https://library.jpods.com/congressionalstudy/" target="_blank" style="color:#aaa">Congressional Study (1975)</a> |
     <a href="https://library.jpods.com/nj2007/" target="_blank" style="color:#aaa">NJ Legislature Study</a> |
@@ -1255,6 +1257,7 @@ function getPrompt(){
   return `JPods City Assessment Prompt Template
 Generated: ${new Date().toLocaleDateString()}
 City: ${city}, ${state}${isMod?'\nSTATUS: ⚠ MODIFIED ASSUMPTIONS — Not JPods Standard':''}
+NOTE: ${ESTIMATE_NOTE}
 ${'='.repeat(54)}
 
 OBJECTIVE:
