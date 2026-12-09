@@ -237,11 +237,6 @@
   }
   .prompt-tab-content .copy-btn:hover { background: var(--blue); }
 
-  /* ─── NON-US NOTICE (all tabs) ─── */
-  .non-us { max-width: 860px; margin: 14px auto 0; padding: 10px 16px; font-size: 13px; line-height: 1.55;
-            color: #FCD34D; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.35); border-radius: 8px; }
-  .non-us b { color: #FBBF24; }
-  @media (max-width: 900px) { .non-us { margin: 12px 16px 0; } }
 
   /* ─── MESHMOBILITY TAB ─── */
   .mm-tab { max-width: 1100px; }
@@ -355,7 +350,7 @@
     html, body { background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important; }
 
     /* Hide chrome */
-    .pt-tabs, .non-us, .moverlay, .hero-print-btn,
+    .pt-tabs, .moverlay, .hero-print-btn,
     .search-section, .locked-hint,
     .edit-btn, .reset-lnk, .mod-badge,
     .action-section, .watermark,
@@ -434,13 +429,9 @@
   <button class="pt-tab" onclick="switchTab('cost',this)">Cost Model</button>
   <button class="pt-tab" onclick="switchTab('library',this)">Library</button>
   <button class="pt-tab" onclick="document.getElementById('noteModal').classList.add('open')">Design Limitation</button>
+  <button class="pt-tab" onclick="document.getElementById('nonUsModal').classList.add('open')">Outside the US</button>
   <a class="pt-tab pt-ext" href="https://meshmobility.com" target="_blank" rel="noopener">Mesh Mobility</a>
   <a class="pt-tab pt-cta" href="https://jpods.com/#contact" target="_blank" rel="noopener">Get Involved</a>
-</div>
-<div class="non-us">
-  <b>Outside the United States?</b> The linked data &mdash; US Census, FHWA road miles, Walk Score, EIA gas prices,
-  and the crash and traffic overlays in MeshMobility &mdash; covers US cities only. Fill in the figures for your area,
-  or adjust the AI prompts for your country (its data sources, currency and units).
 </div>
 
 <!-- ═══ TAB: YOUR CITY (existing citytool) ═══ -->
@@ -600,6 +591,17 @@
     <div class="mhead"><h3>Design Limitation</h3><button class="mclose" onclick="document.getElementById('noteModal').classList.remove('open')">✕</button></div>
     <div class="mbody"><p id="notePara"></p></div>
     <div class="mfoot"><button class="mbtn p" onclick="document.getElementById('noteModal').classList.remove('open')">Close</button></div>
+  </div>
+</div>
+<!-- Outside the United States: a dialog from the menu, as Design Limitation is (Bill, 2026-12-08). -->
+<div class="moverlay" id="nonUsModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="mdialog">
+    <div class="mhead"><h3>Outside the United States</h3><button class="mclose" onclick="document.getElementById('nonUsModal').classList.remove('open')">✕</button></div>
+    <div class="mbody"><p>The linked data &mdash; US Census, FHWA road miles, Walk Score, EIA gas prices,
+  and the crash and traffic overlays in MeshMobility &mdash; covers US cities only. Eighteen Canadian cities are filled from our own table.
+  Elsewhere, fill in the figures for your area, or adjust the AI prompts for your country (its data sources, currency and units).
+  The <a href="https://www.5x5FreeMarket.com/country/questionnaire.html" target="_blank" rel="noopener">5x5FreeMarket.com questionnaire</a> fills World Bank figures for every country.</p></div>
+    <div class="mfoot"><button class="mbtn p" onclick="document.getElementById('nonUsModal').classList.remove('open')">Close</button></div>
   </div>
 </div>
 <div class="moverlay" id="promptModal">
