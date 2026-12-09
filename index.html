@@ -1130,7 +1130,7 @@ function checkModified(){
 // walkable slices sit at three o'clock, pulled out; a leader runs from each slice to its bar, taxes less
 // cost to serve a year, from one zero line. All are ★ estimates, so the bars are dashed.
 function landPieSVG(rows){
-  const W=900,H=340,CX=150,CY=175,R=135,PULL=26,LX=360,ZX=700,NW=180,PW=150,TOP=60,GAP=72;
+  const W=900,H=272,CX=115,CY=146,R=95,PULL=20,LX=300,ZX=690,NW=180,PW=150,TOP=56,GAP=56;   // R cut 30% so the page prints on one sheet (Bill 12-09)
   const tot=rows.reduce((t,r)=>t+r.acres,0);
   rows=rows.map(r=>({...r,net:r.acres*r.perAcre}));
   const mx=Math.max(...rows.map(r=>r.net)), mn=Math.min(...rows.map(r=>r.net));
