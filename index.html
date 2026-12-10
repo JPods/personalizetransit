@@ -109,7 +109,6 @@
   .placeholder p{font-size:14px;}
 
   .metrics-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));}
-  .print-page2{display:none;}
   .land-mini{display:none;}
   .print-banner2{display:none;}
   .print-inputs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;}
@@ -409,7 +408,7 @@
       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .metrics-row { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .mbox { padding: 8px 6px !important; }
-    .mbox .lbl { font-size: 15px !important; color: #fff !important; }
+    .mbox .lbl { font-size: 16px !important; color: #fff !important; }
     .dtable td { padding: 4px 10px !important; font-size: 12px !important; }
     .out-header { break-after: avoid; page-break-after: avoid; }
     .dtable { break-inside: avoid; page-break-inside: avoid; }
@@ -417,13 +416,13 @@
     .subnote { padding: 3px 10px !important; font-size: 12px !important; }
     .sources-line, .out-header span, .field div[style*="font-size"] { font-size: 12px !important; }
     .land-screen { display: none !important; }
-    .print-page2 { display: block !important; }
+    .snap { display: none !important; }   /* its figures print in the inputs table */
     .print-banner2 { display: block !important; break-before: page; page-break-before: always; }
     /* Banner values as visible as on screen (Bill 12-10): 30px bold, three boxes a row */
     .metrics-row { grid-template-columns: repeat(3, minmax(0,1fr)) !important; break-inside: avoid; }
     .mbox .val { font-size: 30px !important; font-weight: bold !important; font-family: 'Arial Narrow', Arial, sans-serif !important; color: #fff !important; }
     /* Nothing prints under 11 pt (Bill 12-10). 15px = 11.25 pt. Larger type set below wins by specificity. */
-    #jpods-app, #jpods-app *:not(svg):not(svg *) { font-size: 15px !important; }
+    #jpods-app, #jpods-app *:not(svg):not(svg *) { font-size: 16px !important; }
     .hero h1 { display: none !important; }   /* the page header carries the name */
     .print-purpose { max-width: none !important; }
     #jpods-app .mbox .val { font-size: 30px !important; }
@@ -1235,10 +1234,10 @@ function checkModified(){
 // add:false = shown, not added again; total:true = the running sum so far; dot:true = a forecast, dotted.
 // allName: the last row, the running sum of everything.
 // size: s screen; m print, page 1 (Bill 12-10, Q123), its notes printed on page 2.
-// 900 units print 7.6 in wide, so 18.5 units is 11 pt, the smallest type allowed in print (Bill 12-10).
+// 900 units print 7.6 in wide, so 20 units is 12 pt, the smallest type in print (Bill 12-10: larger still).
 function landPieSVG(rows,sums=[],allName='All',size='s'){
   const mini=size==='m', C='lp-'+size;   // each size styles only its own svg
-  const k=1, F=mini?{h:20,n:19,s:18.5,p:19}:{h:14,n:14,s:11,p:13};
+  const k=1, F=mini?{h:22,n:21,s:20,p:21}:{h:14,n:14,s:11,p:13};
   const SG=mini?54:42, W=900, CX=mini?80:90, CY=mini?130:128, R=mini?56:66, PULL=14, LX=mini?190:220, ZX=mini?690:660, NW=180, PW=150, TOP=mini?54:50, GAP=mini?58:46, SUB=mini?34:26;
   const H=mini?Math.round(TOP+rows.length*GAP+sums.length*SG+GAP+34):Math.round(236*k+sums.length*SG), o=v=>(v*k).toFixed(1);   // o: a vertical offset, scaled
   const tot=rows.reduce((t,r)=>t+r.acres,0);
@@ -1286,7 +1285,7 @@ function landPieSVG(rows,sums=[],allName='All',size='s'){
     `<rect x="${x.toFixed(1)}" y="${y-6*k}" width="${Math.max(w,1.5).toFixed(1)}" height="${24*k}" fill="${all<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width="${sums.some(r=>r.dot)?1.2:.8}" stroke-dasharray="${sums.some(r=>r.dot)?'1.5 2.5':'5 3'}"/>`,
     `<text x="${all<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11*k}" class="p" style="fill:${all<0?'#b2182b':'#1a7a40'}" text-anchor="${all<0?'end':'start'}">${m$(all)}</text>`,
     `<line x1="${ZX}" y1="${o(48)}" x2="${ZX}" y2="${y+22*k}" stroke="#333" stroke-width="1.2"/>`,
-    `<text x="10" y="${H-6}" class="s">${sums.some(r=>r.dot)?'Dotted: JPods forecast. ':''}Dashed: estimate${mini?'. Notes on page 2.':' (★ assumptions). Walkable slices drawn true to size and pulled out of the pie.'}</text>`);
+    `<text x="10" y="${H-6}" class="s">${sums.some(r=>r.dot)?'Dotted: JPods forecast. ':''}Dashed: estimate${mini?'.':' (★ assumptions). Walkable slices drawn true to size and pulled out of the pie.'}</text>`);
   return `<svg class="lp ${C}" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Land use pie and net taxes a year"><style>.${C} text{font-family:Helvetica,Arial,sans-serif;fill:#222}.${C} .h{font-size:${F.h}px;font-weight:bold}.${C} .n{font-size:${F.n}px;font-weight:bold}.${C} .s{font-size:${F.s}px;fill:#555}.${C} .p{font-size:${F.p}px;font-weight:bold}</style>${out.join('')}</svg>`;
 }
 
@@ -1353,15 +1352,15 @@ function calculate(){
       {name:'Forecast: maintenance avoided', net:roadMaint, dot:true, sub:`${fN(laneRetired)} of ${fN(laneMi)} lane miles retired${size==='s'?` (${Math.round(laneCut*100)}% of car-miles cut)`:''} × $${fN(MAINT_PER_LANE_MILE)}`},
       {name:`Forecast: city's ${Math.round(CITY_SHARE*100)}% of pod fares`, net:cityRev, dot:true, sub:`${(podMiles/1e9).toFixed(2)}B pod-miles (${Math.round(podShare*100)}% of shifted) × $${fareMile.toFixed(2)}`}],
       'After JPods (forecast)',size)}</div>
-    ${size==='m'?'':landNote}`;
+    ${landNote}`;
   const landNote=`<div class="subnote">City taxes ${fmt(taxes)} and tax-supported spending ${fmt(spend)}: ${budgetGuess?'a guess: Tulsa FY26 per person × population':'from the City Budget section'}. The split by land type is an estimate from Tulsa County. These are the figures we think every government should report to its citizens: what each acre pays in taxes and what it costs to serve. Most do not. This tool can only guess at them from the best sources it can find; a city's own data should replace them.</div>`;
   // The inputs, printed on page 2 as label and value (Bill Q123: results on page 1, inputs on page 2).
   const ip=(l,v,star)=>`<tr><td class="dlbl">${l}${star?' ★':''}</td><td class="dval">${v}</td></tr>`;
   const inputsPrint=`
-    <div class="out-header">INPUTS — ★ JPods standard assumption; change any on the web page</div>
+    <div class="out-header">INPUTS — ★ JPods assumption</div>
     <div class="print-inputs">
-      <table class="dtable">${ip('Population',fN(pop))}${ip('Households',fN(hh))}${ip('Cars per household',carsHH.toFixed(2),1)}${ip('Road miles',fN(roads))}${ip('Walk Score',walk)}${ip('Gas $/gal','$'+gas.toFixed(2),1)}${ip('City taxes',fmt(taxes)+'/yr')}${ip('City spending',fmt(spend)+'/yr')}</table>
-      <table class="dtable">${ip('Cars replaced',Math.round(shift*100)+'%',1)}${ip('Lanes cut',Math.round(laneCut*100)+'% of car-miles cut',1)}${ip('Fare','$'+fareMile.toFixed(2)+'/mi',1)}${ip('Pod share (rest bike)',Math.round(podShare*100)+'%',1)}${ip('Vehicle cost a year','$'+fN(aaaCost),1)}${ip('Vehicle value','$'+fN(carVal),1)}${ip('Build cost a mile',fmt(build),1)}${ip('CO₂ g a vehicle-mile',co2g,1)}</table>
+      <table class="dtable">${ip('Population',fN(pop))}${ip('Households',fN(hh))}${ip('Cars per household',carsHH.toFixed(2),1)}${ip('Road miles',fN(roads))}${ip('Walk Score',walk)}${ip('Gas $/gal','$'+gas.toFixed(2),1)}${ip('City taxes',fmt(taxes)+'/yr')}${ip('City spending',fmt(spend)+'/yr')}${ip('Vehicles',fN(totalVeh))}</table>
+      <table class="dtable">${ip('Cars replaced',Math.round(shift*100)+'%',1)}${ip('Lanes cut',Math.round(laneCut*100)+'% of car-miles cut',1)}${ip('Fare','$'+fareMile.toFixed(2)+'/mi',1)}${ip('Pod share (rest bike)',Math.round(podShare*100)+'%',1)}${ip('Vehicle cost a year','$'+fN(aaaCost),1)}${ip('Vehicle value','$'+fN(carVal),1)}${ip('Build cost a mile',fmt(build),1)}${ip('CO₂ g a vehicle-mile',co2g,1)}${ip('Miles driven a year',(vmt/1e9).toFixed(2)+'B')}</table>
     </div>`;
   // The banner: printed at the top of both pages (Bill 12-10).
   const banner=`
@@ -1379,6 +1378,7 @@ function calculate(){
   document.getElementById('out').innerHTML=`
     ${banner}
     <div class="land-mini">${landSection('m')}</div>
+    <div class="snap">
     <div class="out-header">CITY SNAPSHOT — ${cityLbl.toUpperCase()}</div>
     <table class="dtable">
       <tr><td class="dlbl">Population</td><td class="dval">${fN(pop)}</td></tr>
@@ -1387,6 +1387,7 @@ function calculate(){
       <tr class="alt"><td class="dlbl">Annual VMT</td><td class="dval">${(vmt/1e9).toFixed(2)}B miles/year</td></tr>
       <tr><td class="dlbl">JPods Guideway Miles</td><td class="dval">${gw} miles (${fN(roads)} road mi ÷ 12)</td></tr>
     </table>
+    </div>
     <div class="land-screen">${landSection('s')}</div>
     <div class="print-banner2">${banner}${inputsPrint}</div>
     <div class="out-header">JPODS NETWORK — PRIVATELY FUNDED</div>
@@ -1409,7 +1410,6 @@ function calculate(){
       <button class="narr-btn" onclick="genNarrative('${cityLbl}',${pop},${hh},${totalVeh},${netCost},${vehSav},${oneTime},${co2T},${gw},${walk})">Generate Full Narrative ✦</button>
     </div>
     <div class="narr-box" id="narrBox"></div>
-    <div class="print-page2">${landNote}</div>
     <div class="sources-line">Sources: AAA 2023 | FHWA/DOE TEDB | US Census | Walk Score® | jpods.com/metrics | Strong Towns | Urban3 | NHTSA${isMod?' | ⚠️ MODIFIED ASSUMPTIONS':''}
     <br><a href="https://www.5x5FreeMarket.com" target="_blank" style="color:#39ff14">5×5 Standard</a> |
     <a href="https://library.jpods.com/congressionalstudy/" target="_blank" style="color:#aaa">Congressional Study (1975)</a> |
