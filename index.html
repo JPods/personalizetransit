@@ -341,7 +341,7 @@
   /* PRINT STYLES */
   @media print {
     @page { size: portrait; margin: 0.45in; }
-    svg.lp { width: 80% !important; display: block; margin: 0 auto; }   /* the land pie: keeps a city's report on one sheet */
+    svg.lp { width: 70% !important; display: block; margin: 0 auto; }   /* the land pie: keeps a city's report on one sheet */
 
     /* Use system fonts — eliminates Google Fonts network fetch on print */
     * { font-family: Arial, Helvetica, sans-serif !important; }
@@ -390,6 +390,7 @@
       background: transparent !important; border: 1px solid #ddd !important;
       color: #000 !important; width: 100% !important; }
     .src { display: none !important; }
+    .field div[style*="italic"] { display: none !important; }
 
     /* Output panel */
     #outputWrap { box-shadow: none !important; border: 1px solid #ccc !important;
@@ -401,7 +402,7 @@
     .mbox { padding: 8px 6px !important; }
     .mbox .val { font-size: 20px !important; }
     .mbox .lbl { font-size: 9px !important; }
-    .dtable td { padding: 4px 10px !important; font-size: 11px !important; }
+    .dtable td { padding: 2px 10px !important; font-size: 11px !important; }
     .btable td { padding: 3px 10px !important; font-size: 10px !important; }
     .subnote { padding: 3px 10px !important; font-size: 10px !important; }
     .narr-btn { display: none !important; }
@@ -518,7 +519,7 @@
     <div class="data-section">
       <div class="sec-title-row">
         <span class="sec-title">City Budget <span style="color:var(--orange);font-size:9px;letter-spacing:0;text-transform:none">— type in your city's figures</span></span>
-        <button class="edit-btn" id="edt-budget" onclick="toggleEdit('budget',['cityTaxes','citySpend'])">Edit</button>
+        <button class="edit-btn" id="edt-budget" onclick="toggleEdit('budget',['cityTaxes','citySpend','laneCut','fareMile'])">Edit</button>
       </div>
       <div class="field">
         <label>City taxes ($ millions/yr)</label>
@@ -529,6 +530,24 @@
         <label>City spending, tax-supported ($ millions/yr)</label>
         <input type="number" id="citySpend" class="locked" readonly step="0.1" placeholder="—"/>
         <div class="src" id="src-citySpend">Operating + capital, less water, sewer, stormwater and refuse</div>
+      </div>
+      <div class="field">
+        <label>JPods: lane miles retired / fare <span class="star">★</span>
+          <span class="mod-badge" id="mb-laneCut">MODIFIED</span>
+          <span class="mod-badge" id="mb-fareMile">MODIFIED</span>
+          <button class="reset-lnk" id="rl-laneCut" onclick="resetField('laneCut',80)">reset %</button>
+          <button class="reset-lnk" id="rl-fareMile" onclick="resetField('fareMile',2)">reset fare</button>
+        </label>
+        <div style="display:flex;gap:6px;">
+          <div style="flex:1">
+            <input type="number" id="laneCut" class="locked" readonly placeholder="80" data-default="80" min="0" max="100" oninput="flagConstant('laneCut')" style="width:100%" title="Lane miles retired, % of the car-miles shifted"/>
+            <div style="font-size:9px;color:#aaa;margin-top:2px;font-style:italic">% of car-miles cut</div>
+          </div>
+          <div style="flex:1">
+            <input type="number" id="fareMile" class="locked" readonly step="0.1" placeholder="2" data-default="2" oninput="flagConstant('fareMile')" style="width:100%" title="JPods fare, $ a mile; 5% goes to the city"/>
+            <div style="font-size:9px;color:#aaa;margin-top:2px;font-style:italic">fare $/mile (5% to city)</div>
+          </div>
+        </div>
       </div>
       <div style="font-size:10px;margin-top:2px"><a id="budgetSearch" href="https://www.google.com/search?q=city+adopted+budget+fund+summaries" target="_blank" rel="noopener">Find this city's budget &#8599;</a></div>
     </div>
@@ -692,7 +711,12 @@ const TYPICAL_CITY={name:'Tulsa, OK FY26',pop:413000,taxes:580.3e6,spend:709.5e6
 // How each land type shares the taxes and the costs: Tulsa County land-tax estimate (5x5 tulsa-land-tax.json).
 // An estimate; the split by acre is what cities should report and do not.
 const LAND_SHARE={wc:{tax:0.300,cost:0.022},wr:{tax:0.001,cost:0.021},cc:{tax:0.699,cost:0.957}};
-const DEFAULTS={carsHH:2.0,aaaCost:9282,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400,shiftPct:60};
+// Maintenance deferred: what each motorist pays driving on roads in need of repair (ASCE Oklahoma fact sheet, Dec 2025).
+// Stands in for the city's own pavement backlog, which Tulsa scores (PCI) but does not publish in dollars. Bill 12-10, Q119.
+const MAINT_PER_MOTORIST={usd:925,src:'ASCE Oklahoma 2026'};
+const CITY_SHARE=0.05;   // share of JPods fares paid to the city (Bill 12-10)
+const LANES_PER_ROAD_MILE=2, MAINT_PER_LANE_MILE=25000;   // ★ estimates; 2 × $25,000 = the former $50,000 a road mile
+const DEFAULTS={carsHH:2.0,aaaCost:9282,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400,shiftPct:60,laneCut:80,fareMile:2};
 const CONSTANTS=['aaaCost','buildCost','co2Rate','vehicleVal','gasPrice','carsHH','shiftPct'];
 const editState={};
 
@@ -1071,6 +1095,7 @@ function applyData(d, city, state, label, note) {
   set('roadMiles',d.roadMiles); set('walkScore',d.walkScore); set('gasPrice',d.gasPrice);
   set('aaaCost',DEFAULTS.aaaCost); set('buildCost',DEFAULTS.buildCost); set('shiftPct',DEFAULTS.shiftPct);
   set('co2Rate',DEFAULTS.co2Rate); set('vehicleVal',DEFAULTS.vehicleVal);
+  set('laneCut',DEFAULTS.laneCut); set('fareMile',DEFAULTS.fareMile);
   setBudget(d.pop, city, state);
 
   // Update source labels
@@ -1171,11 +1196,14 @@ function checkModified(){
 // sources/charts/land_pie_chart.py (the Tulsa chart, Bill 2026-12-09). The pie is the city's acres; the
 // walkable slices sit at three o'clock, pulled out; a leader runs from each slice to its bar, taxes less
 // cost to serve a year, from one zero line. All are ★ estimates, so the bars are dashed.
-function landPieSVG(rows){
-  const W=900,H=236,CX=90,CY=128,R=66,PULL=14,LX=220,ZX=660,NW=180,PW=150,TOP=50,GAP=46;   // R cut 30% twice so the page prints on one sheet (Bill 12-09)
+// sums: rows below the land rows and above All, not in the pie: {name, net, sub, solid, add}. add:false = a subtotal, not added again.
+function landPieSVG(rows,sums=[]){
+  const SG=42, W=900,H=236+sums.length*SG,CX=90,CY=128,R=66,PULL=14,LX=220,ZX=660,NW=180,PW=150,TOP=50,GAP=46;   // R cut 30% twice so the page prints on one sheet (Bill 12-09)
   const tot=rows.reduce((t,r)=>t+r.acres,0);
   rows=rows.map(r=>({...r,net:r.acres*r.perAcre}));
-  const mx=Math.max(...rows.map(r=>r.net)), mn=Math.min(...rows.map(r=>r.net));
+  const total=rows.reduce((t,r)=>t+r.net,0)+sums.reduce((t,r)=>t+(r.add===false?0:r.net),0);
+  const nets=[...rows.map(r=>r.net),...sums.map(r=>r.net),total];
+  const mx=Math.max(...nets,0), mn=Math.min(...nets,0);
   const sc=Math.min(NW/Math.max(-mn,1),PW/Math.max(mx,1));
   const m$=v=>(v<0?'−':v>0?'+':'')+(Math.abs(v)>=1e6?'$'+(Math.abs(v)/1e6).toFixed(Math.abs(v)<1e7?1:0)+'M':'$'+Math.round(Math.abs(v)).toLocaleString());
   const P=(a,r,dx)=>[CX+dx+r*Math.cos(a),CY+r*Math.sin(a)];
@@ -1201,9 +1229,16 @@ function landPieSVG(rows){
           :`<text x="${r.net<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${r.net<0?'#b2182b':'#1a7a40'}" text-anchor="${r.net<0?'end':'start'}">${m$(r.net)}</text>`,
       `<text x="${ZX-NW}" y="${y+31}" class="s">${r.acres.toLocaleString()} acres × ${m$(r.perAcre)} an acre</text>`);
   });
-  const all=rows.reduce((t,r)=>t+r.net,0), y=TOP+rows.length*GAP, w=Math.abs(all)*sc, x=all<0?ZX-w:ZX;
+  const bar=(r,y)=>{const w=Math.abs(r.net)*sc, x=r.net<0?ZX-w:ZX; return [
+      `<text x="${LX+6}" y="${y+11}" class="n">${r.name}</text>`,
+      r.sub?`<text x="${LX+6}" y="${y+26}" class="s">${r.sub}</text>`:'',
+      `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${r.net<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width=".8"${r.solid?'':' stroke-dasharray="5 3"'}/>`,
+      w>80?`<text x="${(x+w/2).toFixed(1)}" y="${y+11}" class="p" style="fill:#fff" text-anchor="middle">${m$(r.net)}</text>`
+          :`<text x="${r.net<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${r.net<0?'#b2182b':'#1a7a40'}" text-anchor="${r.net<0?'end':'start'}">${m$(r.net)}</text>`];};
+  sums.forEach((r,k)=>{const y=TOP+rows.length*GAP+k*SG; if(k===0) out.push(`<line x1="${LX}" y1="${y-9}" x2="${W-10}" y2="${y-9}" stroke="#999"/>`); out.push(...bar(r,y));});
+  const all=rows.reduce((t,r)=>t+r.net,0)+sums.reduce((t,r)=>t+(r.add===false?0:r.net),0), y=TOP+rows.length*GAP+sums.length*SG, w=Math.abs(all)*sc, x=all<0?ZX-w:ZX;
   out.push(`<line x1="${LX}" y1="${y-9}" x2="${W-10}" y2="${y-9}" stroke="#999"/>`,
-    `<text x="${LX+6}" y="${y+11}" class="n">All</text>`,
+    `<text x="${LX+6}" y="${y+11}" class="n">All${sums.length?': shortfall + deferred':''}</text>`,
     `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${all<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width=".8" stroke-dasharray="5 3"/>`,
     `<text x="${all<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${all<0?'#b2182b':'#1a7a40'}" text-anchor="${all<0?'end':'start'}">${m$(all)}</text>`,
     `<line x1="${ZX}" y1="48" x2="${ZX}" y2="${y+22}" stroke="#333" stroke-width="1.2"/>`,
@@ -1234,7 +1269,11 @@ function calculate(){
   const vehSav=elim*aaaCost, fuelSav=(milesRed/25)*gas;
   const co2T=(co2g/1e6)*milesRed, ccred=co2T*8;
   const otVeh=elim*carVal, parking=elim*4*3500, oneTime=otVeh+parking;
-  const roadMaint=roads*50000*shift;
+  // Lane miles retired: laneCut% of the share of car-miles JPods takes (Bill 12-10: 80%).
+  const laneMi=roads*LANES_PER_ROAD_MILE, laneCut=(g('laneCut')||DEFAULTS.laneCut)/100;
+  const laneRetired=Math.round(laneMi*shift*laneCut), roadMaint=laneRetired*MAINT_PER_LANE_MILE;
+  // The city's 5% of JPods fares at $fareMile a mile (Bill 12-10: $2).
+  const fareMile=g('fareMile')||DEFAULTS.fareMile, cityRev=milesRed*fareMile*CITY_SHARE;
   const ccA=Math.round(roads*35), wcA=Math.max(100,Math.round(pop*0.002)), wrA=Math.max(200,Math.round(pop*0.004));
   // Totals from the city budget (typed, or the Tulsa-per-person guess); split by land type with LAND_SHARE.
   const taxes=(g('cityTaxes')*1e6)||pop*TYPICAL_CITY.taxes/TYPICAL_CITY.pop;
@@ -1242,6 +1281,7 @@ function calculate(){
   const perAcre=(k,a)=>(taxes*LAND_SHARE[k].tax-spend*LAND_SHARE[k].cost)/a;
   const wcPA=perAcre('wc',wcA), wrPA=perAcre('wr',wrA), ccPA=perAcre('cc',ccA);
   const wcTaxPA=taxes*LAND_SHARE.wc.tax/wcA;
+  const shortfall=taxes-spend, maintDef=-totalVeh*MAINT_PER_MOTORIST.usd, gap=shortfall+maintDef;
   const budgetGuess=!g('cityTaxes')||(document.getElementById('src-cityTaxes').textContent.startsWith('Guess')&&Math.abs(g('cityTaxes')*1e6-pop*TYPICAL_CITY.taxes/TYPICAL_CITY.pop)<1e5);
   const convA=Math.round(ccA*shift), fisc=convA*Math.max(0,-ccPA)+convA*0.17*wcTaxPA*0.05;
   const totalA=ccA+wcA+wrA;
@@ -1273,7 +1313,9 @@ function calculate(){
     <div style="background:#fff;padding:8px 6px">${landPieSVG([
       {name:'Walkable Commercial', acres:wcA, perAcre:wcPA, color:'#1a9850', walk:true},
       {name:'Walkable Recreational', acres:wrA, perAcre:wrPA, color:'#e0a100', walk:true},
-      {name:'Car-Centric', acres:ccA, perAcre:ccPA, color:'#d73027'}])}</div>
+      {name:'Car-Centric', acres:ccA, perAcre:ccPA, color:'#d73027'}],[
+      {name:'Shortfall: taxes less spending', net:shortfall, sub:budgetGuess?'Tulsa FY26 per person (guess)':'City budget', solid:!budgetGuess, add:false},
+      {name:'Maintenance Deficit, deferred', net:maintDef, sub:`${fN(totalVeh)} vehicles × $${MAINT_PER_MOTORIST.usd} (${MAINT_PER_MOTORIST.src})`}])}</div>
     <div class="subnote">City taxes ${fmt(taxes)} and tax-supported spending ${fmt(spend)}: ${budgetGuess?'a guess: Tulsa FY26 per person × population':'from the City Budget section'}. The split by land type is an estimate from Tulsa County. These are the figures we think every government should report to its citizens: what each acre pays in taxes and what it costs to serve. Most do not. This tool can only guess at them from the best sources it can find; a city's own data should replace them.</div>
     <div class="out-header">JPODS NETWORK — PRIVATELY FUNDED</div>
     <table class="dtable">
@@ -1286,7 +1328,8 @@ function calculate(){
     <table class="dtable">
       <tr class="hi"><td class="dlbl">Vehicle ownership savings (${fN(elim)} cars × $${fN(aaaCost)})</td><td class="dval">${fmt(vehSav)}/year</td></tr>
       <tr class="alt"><td class="dlbl">Fuel savings (${(milesRed/1e6).toFixed(0)}M miles ÷ 25 mpg × $${gas.toFixed(2)})</td><td class="dval">${fmt(fuelSav)}/year</td></tr>
-      <tr><td class="dlbl">Road maintenance reduction (${fN(roads)} road miles)</td><td class="dval">${fmt(roadMaint)}+/year</td></tr>
+      <tr><td class="dlbl">Lane miles retired: ${fN(laneRetired)} of ${fN(laneMi)} (${Math.round(laneCut*100)}% of car-miles cut)</td><td class="dval">${fmt(roadMaint)}/year</td></tr>
+      <tr class="alt"><td class="dlbl">City's ${Math.round(CITY_SHARE*100)}% of fares at $${fareMile.toFixed(2)}/mi: with lanes retired, ${Math.round((cityRev+roadMaint)/Math.max(1,-gap)*100)}% of the ${fmt(-gap)} gap</td><td class="dval">${fmt(cityRev)}/year</td></tr>
       <tr class="alt"><td class="dlbl">Annual CO₂ eliminated</td><td class="dval">${fN(Math.round(co2T))} metric tons | ${fmt(ccred)}/yr credits</td></tr>
       <tr class="warn-row"><td class="dlbl">Vehicles eliminated → capital unlocked</td><td class="dval">${fN(elim)} × $${fN(carVal)} = ${fmt(otVeh)} one-time</td></tr>
     </table>
