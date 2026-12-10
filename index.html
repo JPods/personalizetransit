@@ -341,7 +341,7 @@
   /* PRINT STYLES */
   @media print {
     @page { size: portrait; margin: 0.45in; }
-    svg.lp { width: 64% !important; display: block; margin: 0 auto; }   /* the land pie: keeps a city's report on one sheet */
+    svg.lp { width: 60% !important; display: block; margin: 0 auto; }   /* the land pie: keeps a city's report on one sheet */
 
     /* Use system fonts — eliminates Google Fonts network fetch on print */
     * { font-family: Arial, Helvetica, sans-serif !important; }
@@ -1202,12 +1202,16 @@ function checkModified(){
 // sources/charts/land_pie_chart.py (the Tulsa chart, Bill 2026-12-09). The pie is the city's acres; the
 // walkable slices sit at three o'clock, pulled out; a leader runs from each slice to its bar, taxes less
 // cost to serve a year, from one zero line. All are ★ estimates, so the bars are dashed.
-// sums: rows below the land rows and above All, not in the pie: {name, net, sub, solid, add}. add:false = a subtotal, not added again.
-function landPieSVG(rows,sums=[]){
+// sums: rows below the land rows and above the last row, not in the pie: {name, net, sub, solid, add, total, dot}.
+// add:false = shown, not added again; total:true = the running sum so far; dot:true = a forecast, dotted.
+// allName: the last row, the running sum of everything.
+function landPieSVG(rows,sums=[],allName='All'){
   const SG=42, W=900,H=236+sums.length*SG,CX=90,CY=128,R=66,PULL=14,LX=220,ZX=660,NW=180,PW=150,TOP=50,GAP=46;   // R cut 30% twice so the page prints on one sheet (Bill 12-09)
   const tot=rows.reduce((t,r)=>t+r.acres,0);
   rows=rows.map(r=>({...r,net:r.acres*r.perAcre}));
-  const total=rows.reduce((t,r)=>t+r.net,0)+sums.reduce((t,r)=>t+(r.add===false?0:r.net),0);
+  let run=rows.reduce((t,r)=>t+r.net,0);
+  sums=sums.map(r=>{ if(r.total) return {...r,net:run}; if(r.add!==false) run+=r.net; return r; });
+  const total=run;
   const nets=[...rows.map(r=>r.net),...sums.map(r=>r.net),total];
   const mx=Math.max(...nets,0), mn=Math.min(...nets,0);
   const sc=Math.min(NW/Math.max(-mn,1),PW/Math.max(mx,1));
@@ -1238,17 +1242,17 @@ function landPieSVG(rows,sums=[]){
   const bar=(r,y)=>{const w=Math.abs(r.net)*sc, x=r.net<0?ZX-w:ZX; return [
       `<text x="${LX+6}" y="${y+11}" class="n">${r.name}</text>`,
       r.sub?`<text x="${LX+6}" y="${y+26}" class="s">${r.sub}</text>`:'',
-      `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${r.net<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width=".8"${r.solid?'':' stroke-dasharray="5 3"'}/>`,
+      `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${r.net<0?'#d73027':'#1a9850'}"${r.dot?' fill-opacity=".55"':''} stroke="#333" stroke-width="${r.dot?1.2:.8}"${r.solid?'':r.dot?' stroke-dasharray="1.5 2.5"':' stroke-dasharray="5 3"'}/>`,
       w>80?`<text x="${(x+w/2).toFixed(1)}" y="${y+11}" class="p" style="fill:#fff" text-anchor="middle">${m$(r.net)}</text>`
           :`<text x="${r.net<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${r.net<0?'#b2182b':'#1a7a40'}" text-anchor="${r.net<0?'end':'start'}">${m$(r.net)}</text>`];};
-  sums.forEach((r,k)=>{const y=TOP+rows.length*GAP+k*SG; if(k===0) out.push(`<line x1="${LX}" y1="${y-9}" x2="${W-10}" y2="${y-9}" stroke="#999"/>`); out.push(...bar(r,y));});
-  const all=rows.reduce((t,r)=>t+r.net,0)+sums.reduce((t,r)=>t+(r.add===false?0:r.net),0), y=TOP+rows.length*GAP+sums.length*SG, w=Math.abs(all)*sc, x=all<0?ZX-w:ZX;
+  sums.forEach((r,k)=>{const y=TOP+rows.length*GAP+k*SG; if(k===0||r.total) out.push(`<line x1="${LX}" y1="${y-9}" x2="${W-10}" y2="${y-9}" stroke="#999"/>`); out.push(...bar(r,y));});
+  const all=total, y=TOP+rows.length*GAP+sums.length*SG, w=Math.abs(all)*sc, x=all<0?ZX-w:ZX;
   out.push(`<line x1="${LX}" y1="${y-9}" x2="${W-10}" y2="${y-9}" stroke="#999"/>`,
-    `<text x="${LX+6}" y="${y+11}" class="n">All${sums.length?': shortfall + deferred':''}</text>`,
-    `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${all<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width=".8" stroke-dasharray="5 3"/>`,
+    `<text x="${LX+6}" y="${y+11}" class="n">${allName}</text>`,
+    `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${all<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width="${sums.some(r=>r.dot)?1.2:.8}" stroke-dasharray="${sums.some(r=>r.dot)?'1.5 2.5':'5 3'}"/>`,
     `<text x="${all<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${all<0?'#b2182b':'#1a7a40'}" text-anchor="${all<0?'end':'start'}">${m$(all)}</text>`,
     `<line x1="${ZX}" y1="48" x2="${ZX}" y2="${y+22}" stroke="#333" stroke-width="1.2"/>`,
-    `<text x="10" y="${H-6}" class="s">Dashed: estimate (★ assumptions). Walkable slices drawn true to size and pulled out of the pie.</text>`);
+    `<text x="10" y="${H-6}" class="s">${sums.some(r=>r.dot)?'Dotted: JPods forecast. ':''}Dashed: estimate (★ assumptions). Walkable slices drawn true to size and pulled out of the pie.</text>`);
   return `<svg class="lp" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Land use pie and net taxes a year"><style>.lp text{font-family:Helvetica,Arial,sans-serif;fill:#222}.lp .h,.lp .n{font-size:14px;font-weight:bold}.lp .s{font-size:11px;fill:#555}.lp .p{font-size:13px;font-weight:bold}</style>${out.join('')}</svg>`;
 }
 
@@ -1323,7 +1327,11 @@ function calculate(){
       {name:'Walkable Recreational', acres:wrA, perAcre:wrPA, color:'#e0a100', walk:true},
       {name:'Car-Centric', acres:ccA, perAcre:ccPA, color:'#d73027'}],[
       {name:'Shortfall: taxes less spending', net:shortfall, sub:budgetGuess?'Tulsa FY26 per person (guess)':'City budget', solid:!budgetGuess, add:false},
-      {name:'Maintenance Deficit, deferred', net:maintDef, sub:`${fN(totalVeh)} vehicles × $${MAINT_PER_MOTORIST.usd} (${MAINT_PER_MOTORIST.src})`}])}</div>
+      {name:'Maintenance Deficit, deferred', net:maintDef, sub:`${fN(totalVeh)} vehicles × $${MAINT_PER_MOTORIST.usd} (${MAINT_PER_MOTORIST.src})`},
+      {name:'Today: shortfall + deferred', total:true},
+      {name:'Forecast: maintenance avoided', net:roadMaint, dot:true, sub:`${fN(laneRetired)} of ${fN(laneMi)} lane miles retired (${Math.round(laneCut*100)}% of car-miles cut) × $${fN(MAINT_PER_LANE_MILE)}`},
+      {name:`Forecast: city's ${Math.round(CITY_SHARE*100)}% of pod fares`, net:cityRev, dot:true, sub:`${(podMiles/1e9).toFixed(2)}B pod-miles (${Math.round(podShare*100)}% of shifted) × $${fareMile.toFixed(2)}`}],
+      'After JPods (forecast)')}</div>
     <div class="subnote">City taxes ${fmt(taxes)} and tax-supported spending ${fmt(spend)}: ${budgetGuess?'a guess: Tulsa FY26 per person × population':'from the City Budget section'}. The split by land type is an estimate from Tulsa County. These are the figures we think every government should report to its citizens: what each acre pays in taxes and what it costs to serve. Most do not. This tool can only guess at them from the best sources it can find; a city's own data should replace them.</div>
     <div class="out-header">JPODS NETWORK — PRIVATELY FUNDED</div>
     <table class="dtable">
@@ -1336,8 +1344,6 @@ function calculate(){
     <table class="dtable">
       <tr class="hi"><td class="dlbl">Vehicle ownership savings (${fN(elim)} cars × $${fN(aaaCost)})</td><td class="dval">${fmt(vehSav)}/year</td></tr>
       <tr class="alt"><td class="dlbl">Fuel savings (${(milesRed/1e6).toFixed(0)}M miles ÷ 25 mpg × $${gas.toFixed(2)})</td><td class="dval">${fmt(fuelSav)}/year</td></tr>
-      <tr><td class="dlbl">Lane miles retired: ${fN(laneRetired)} of ${fN(laneMi)} (${Math.round(laneCut*100)}% of car-miles cut)</td><td class="dval">${fmt(roadMaint)}/year</td></tr>
-      <tr class="alt"><td class="dlbl">City's ${Math.round(CITY_SHARE*100)}% of fares (${Math.round(podShare*100)}% by pod, $${fareMile.toFixed(2)}/mi): with lanes retired, ${Math.round((cityRev+roadMaint)/Math.max(1,-gap)*100)}% of the ${fmt(-gap)} gap</td><td class="dval">${fmt(cityRev)}/year</td></tr>
       <tr class="alt"><td class="dlbl">Annual CO₂ eliminated</td><td class="dval">${fN(Math.round(co2T))} metric tons | ${fmt(ccred)}/yr credits</td></tr>
       <tr class="warn-row"><td class="dlbl">Vehicles eliminated → capital unlocked</td><td class="dval">${fN(elim)} × $${fN(carVal)} = ${fmt(otVeh)} one-time</td></tr>
     </table>
