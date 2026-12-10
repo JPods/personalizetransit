@@ -16,6 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Bebas+Neue&family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/docx@9.0.3/build/index.umd.min.js"></script>
 <style>
+  .print-purpose{display:none;}
   :root {
     --blue:#1F4E79;--mid:#2E75B6;--light:#D6E4F0;
     --orange:#C55A11;--orange-light:#FCE4D6;
@@ -340,8 +341,8 @@
 
   /* PRINT STYLES */
   @media print {
-    @page { size: portrait; margin: 0.45in; }
-    svg.lp { width: 60% !important; display: block; margin: 0 auto; }   /* the land pie: keeps a city's report on one sheet */
+    @page { size: portrait; margin: 0.3in; }
+    svg.lp { width: 58% !important; display: block; margin: 0 auto; }   /* the land pie: keeps a city's report on one sheet */
 
     /* Use system fonts — eliminates Google Fonts network fetch on print */
     * { font-family: Arial, Helvetica, sans-serif !important; }
@@ -365,6 +366,7 @@
     .hero h1 span { color: #C55A11 !important; }
     .hero-action { margin: 1px auto 0 !important; gap: 10px !important; }
     .hero-action p { display: none !important; }
+    .print-purpose { display: block !important; max-width: 7in; margin: 3px auto 2px !important; font-size: 10px !important; font-style: italic; color: #333 !important; text-align: center; line-height: 1.3; }
 
     /* Single-column layout */
     .jpods-fullwidth, #jpods-app { padding: 0 !important; }
@@ -384,7 +386,7 @@
     .data-section:last-of-type { border-right: none !important; }
     .sec-title-row { margin-bottom: 6px !important; }
     .sec-title { font-size: 9px !important; }
-    .field { margin-bottom: 4px !important; }
+    .field { margin-bottom: 1px !important; }
     .field label { font-size: 10px !important; line-height: 1.3 !important; }
     .field input { padding: 2px 6px !important; font-size: 11px !important;
       background: transparent !important; border: 1px solid #ddd !important;
@@ -415,6 +417,8 @@
 <div class="hero">
   <div class="hero-tag">JPods Solar Mobility Network</div>
   <h1>Personalize <span>Transit</span></h1>
+  <!-- Printed only (Bill 12-10): what the printed document is for -->
+  <p class="print-purpose">The objective of this document is to create a conversation. This is a wild guess based on data that can be scrubbed from the Internet and a rough estimate based on the 60% reduction in car-miles in cities that changed policies from car-centric to walkable. Better data will improve the model. Experience is needed to validate this approach.</p>
   <div class="hero-action">
     <p>Enter your city and state — we'll look up the data. Verify it, then run your assessment.</p>
     <button class="hero-print-btn" id="printBtn">Print</button>
@@ -522,17 +526,17 @@
         <button class="edit-btn" id="edt-budget" onclick="toggleEdit('budget',['cityTaxes','citySpend','laneCut','fareMile','podShare'])">Edit</button>
       </div>
       <div class="field">
-        <label>City taxes ($ millions/yr)</label>
+        <label>City taxes ($M/yr)</label>
         <input type="number" id="cityTaxes" class="locked" readonly step="0.1" placeholder="—"/>
         <div class="src" id="src-cityTaxes">Property, sales, use, franchise and hotel taxes</div>
       </div>
       <div class="field">
-        <label>City spending, tax-supported ($ millions/yr)</label>
+        <label>City spending ($M/yr)</label>
         <input type="number" id="citySpend" class="locked" readonly step="0.1" placeholder="—"/>
         <div class="src" id="src-citySpend">Operating + capital, less water, sewer, stormwater and refuse</div>
       </div>
       <div class="field">
-        <label>JPods: lanes retired / fare / pod share <span class="star">★</span>
+        <label>Lanes cut / fare / pod % <span class="star">★</span>
           <span class="mod-badge" id="mb-laneCut">MODIFIED</span>
           <span class="mod-badge" id="mb-fareMile">MODIFIED</span>
           <button class="reset-lnk" id="rl-laneCut" onclick="resetField('laneCut',80)">reset %</button>
