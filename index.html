@@ -341,8 +341,8 @@
 
   /* PRINT STYLES */
   @media print {
-    @page { size: portrait; margin: 0.3in; }
-    svg.lp { width: 58% !important; display: block; margin: 0 auto; }   /* the land pie: keeps a city's report on one sheet */
+    @page { size: portrait; margin: 0.45in; }
+    svg.lp { width: 100% !important; display: block; margin: 0 auto; break-inside: avoid; page-break-inside: avoid; }   /* the land pie, full width; the report prints on two sheets (Bill 12-10: larger type) */
 
     /* Use system fonts — eliminates Google Fonts network fetch on print */
     * { font-family: Arial, Helvetica, sans-serif !important; }
@@ -366,7 +366,7 @@
     .hero h1 span { color: #C55A11 !important; }
     .hero-action { margin: 1px auto 0 !important; gap: 10px !important; }
     .hero-action p { display: none !important; }
-    .print-purpose { display: block !important; max-width: 7in; margin: 3px auto 2px !important; font-size: 10px !important; font-style: italic; color: #333 !important; text-align: center; line-height: 1.3; }
+    .print-purpose { display: block !important; max-width: 7in; margin: 3px auto 2px !important; font-size: 11.5px !important; font-style: italic; color: #333 !important; text-align: center; line-height: 1.35; }
 
     /* Single-column layout */
     .jpods-fullwidth, #jpods-app { padding: 0 !important; }
@@ -386,7 +386,7 @@
     .data-section:last-of-type { border-right: none !important; }
     .sec-title-row { margin-bottom: 6px !important; }
     .sec-title { font-size: 9px !important; }
-    .field { margin-bottom: 1px !important; }
+    .field { margin-bottom: 4px !important; }
     .field label { font-size: 10px !important; line-height: 1.3 !important; }
     .field input { padding: 2px 6px !important; font-size: 11px !important;
       background: transparent !important; border: 1px solid #ddd !important;
@@ -404,9 +404,11 @@
     .mbox { padding: 8px 6px !important; }
     .mbox .val { font-size: 20px !important; }
     .mbox .lbl { font-size: 9px !important; }
-    .dtable td { padding: 1px 10px !important; font-size: 11px !important; }
+    .dtable td { padding: 4px 10px !important; font-size: 12px !important; }
+    .out-header { break-after: avoid; page-break-after: avoid; }
+    .dtable { break-inside: avoid; page-break-inside: avoid; }
     .btable td { padding: 3px 10px !important; font-size: 10px !important; }
-    .subnote { padding: 3px 10px !important; font-size: 10px !important; }
+    .subnote { padding: 3px 10px !important; font-size: 11px !important; }
     .narr-btn { display: none !important; }
   }
 </style>
