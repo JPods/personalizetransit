@@ -108,7 +108,9 @@
   .placeholder h3{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;color:#ccc;margin-bottom:8px;}
   .placeholder p{font-size:14px;}
 
-  .metrics-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+  .metrics-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));}
+  .print-page2{display:none;}
+  @media(max-width:1000px){.metrics-row{grid-template-columns:repeat(3,minmax(0,1fr));}}
   @media(max-width:700px){.metrics-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
   .mbox{padding:20px 14px;text-align:center;}
   .mbox .val{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1px;line-height:1;color:#fff;}
@@ -366,7 +368,7 @@
     .hero h1 span { color: #C55A11 !important; }
     .hero-action { margin: 1px auto 0 !important; gap: 10px !important; }
     .hero-action p { display: none !important; }
-    .print-purpose { display: block !important; max-width: 7in; margin: 3px auto 2px !important; font-size: 11.5px !important; font-style: italic; color: #333 !important; text-align: center; line-height: 1.35; }
+    .print-purpose { display: block !important; max-width: 7in; margin: 3px auto 2px !important; font-size: 12px !important; font-style: italic; color: #333 !important; text-align: center; line-height: 1.35; }
 
     /* Single-column layout */
     .jpods-fullwidth, #jpods-app { padding: 0 !important; }
@@ -379,16 +381,16 @@
       display: grid !important;
       grid-template-columns: repeat(4, 1fr) !important; }
     .panel-header { grid-column: 1 / -1 !important;
-      padding: 6px 10px !important; font-size: 10px !important; }
+      padding: 6px 10px !important; font-size: 12px !important; }
     .data-section { padding: 6px 10px !important;
       border-bottom: none !important;
       border-right: 1px solid #eee !important; }
     .data-section:last-of-type { border-right: none !important; }
     .sec-title-row { margin-bottom: 6px !important; }
-    .sec-title { font-size: 9px !important; }
+    .sec-title { font-size: 12px !important; }
     .field { margin-bottom: 4px !important; }
-    .field label { font-size: 10px !important; line-height: 1.3 !important; }
-    .field input { padding: 2px 6px !important; font-size: 11px !important;
+    .field label { font-size: 12px !important; line-height: 1.3 !important; }
+    .field input { padding: 2px 6px !important; font-size: 12px !important;
       background: transparent !important; border: 1px solid #ddd !important;
       color: #000 !important; width: 100% !important; }
     .src { display: none !important; }
@@ -397,18 +399,23 @@
     /* Output panel */
     #outputWrap { box-shadow: none !important; border: 1px solid #ccc !important;
       border-radius: 4px !important; overflow: visible !important; }
-    .mod-banner { font-size: 10px !important; padding: 5px 10px !important; }
-    .out-header { padding: 5px 10px !important; font-size: 9px !important;
+    .mod-banner { font-size: 12px !important; padding: 5px 10px !important; }
+    .out-header { padding: 5px 10px !important; font-size: 12px !important;
       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .metrics-row { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .mbox { padding: 8px 6px !important; }
     .mbox .val { font-size: 20px !important; }
-    .mbox .lbl { font-size: 9px !important; }
+    .mbox .lbl { font-size: 12px !important; }
     .dtable td { padding: 4px 10px !important; font-size: 12px !important; }
     .out-header { break-after: avoid; page-break-after: avoid; }
     .dtable { break-inside: avoid; page-break-inside: avoid; }
-    .btable td { padding: 3px 10px !important; font-size: 10px !important; }
-    .subnote { padding: 3px 10px !important; font-size: 11px !important; }
+    .btable td { padding: 3px 10px !important; font-size: 12px !important; }
+    .subnote { padding: 3px 10px !important; font-size: 12px !important; }
+    .sources-line, .out-header span, .field div[style*="font-size"] { font-size: 12px !important; }
+    .land-screen { display: none !important; }
+    .print-page2 { display: block !important; break-before: page; page-break-before: always; }
+    .metrics-row { grid-template-columns: repeat(6, minmax(0,1fr)) !important; }
+    .mbox .val { font-size: 17px !important; }
     .narr-btn { display: none !important; }
   }
 </style>
@@ -1211,8 +1218,12 @@ function checkModified(){
 // sums: rows below the land rows and above the last row, not in the pie: {name, net, sub, solid, add, total, dot}.
 // add:false = shown, not added again; total:true = the running sum so far; dot:true = a forecast, dotted.
 // allName: the last row, the running sum of everything.
-function landPieSVG(rows,sums=[],allName='All'){
-  const SG=42, W=900,H=236+sums.length*SG,CX=90,CY=128,R=66,PULL=14,LX=220,ZX=660,NW=180,PW=150,TOP=50,GAP=46;   // R cut 30% twice so the page prints on one sheet (Bill 12-09)
+// big: the printed size. 900 units print 7.6 in wide, so 15 units = 9 pt, the smallest type allowed in print (Bill 12-10).
+function landPieSVG(rows,sums=[],allName='All',big=false){
+  const C=big?'lp-p':'lp-s';   // each size styles only its own svg
+  const k=big?1.3:1, F=big?{h:18,n:17,s:15,p:16}:{h:14,n:14,s:11,p:13};
+  const SG=42*k, W=900, CX=big?112:90, CY=128*k, R=66*k, PULL=14*k, LX=big?236:220, ZX=big?690:660, NW=big?200:180, PW=big?130:150, TOP=50*k, GAP=46*k;
+  const H=Math.round(236*k+sums.length*SG), o=v=>(v*k).toFixed(1);   // o: a vertical offset, scaled
   const tot=rows.reduce((t,r)=>t+r.acres,0);
   rows=rows.map(r=>({...r,net:r.acres*r.perAcre}));
   let run=rows.reduce((t,r)=>t+r.net,0);
@@ -1231,35 +1242,35 @@ function landPieSVG(rows,sums=[],allName='All'){
     anchors.push(P(la,R+4,dx)); a=b;
   });
   const order=rows.map((_,i)=>i).sort((i,j)=>anchors[i][1]-anchors[j][1]);
-  out.push(`<text x="${CX}" y="22" class="h" text-anchor="middle">The land: ${tot.toLocaleString()} acres</text>`,
-    `<text x="${ZX}" y="22" class="h" text-anchor="middle">Taxes less cost to serve, a year</text>`,
-    `<text x="${ZX-8}" y="40" class="s" text-anchor="end">◀ loss</text><text x="${ZX+8}" y="40" class="s">gain ▶</text>`);
-  order.forEach((i,k)=>{
-    const r=rows[i], y=TOP+k*GAP, [ax,ay]=anchors[i], w=Math.abs(r.net)*sc, x=r.net<0?ZX-w:ZX;
-    out.push(`<path d="M${ax.toFixed(1)},${ay.toFixed(1)} C${(ax+50).toFixed(1)},${ay.toFixed(1)} ${LX-50},${y+11} ${LX},${y+11}" stroke="#666" fill="none"/>`,
+  out.push(`<text x="${CX}" y="${o(22)}" class="h" text-anchor="middle">The land: ${tot.toLocaleString()} acres</text>`,
+    `<text x="${ZX}" y="${o(22)}" class="h" text-anchor="middle">Taxes less cost to serve, a year</text>`,
+    `<text x="${ZX-8}" y="${o(40)}" class="s" text-anchor="end">◀ loss</text><text x="${ZX+8}" y="${o(40)}" class="s">gain ▶</text>`);
+  order.forEach((i,q)=>{
+    const r=rows[i], y=TOP+q*GAP, [ax,ay]=anchors[i], w=Math.abs(r.net)*sc, x=r.net<0?ZX-w:ZX;
+    out.push(`<path d="M${ax.toFixed(1)},${ay.toFixed(1)} C${(ax+50).toFixed(1)},${ay.toFixed(1)} ${LX-50},${y+11*k} ${LX},${y+11*k}" stroke="#666" fill="none"/>`,
       `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="2.5" fill="#666"/>`,
-      `<text x="${LX+6}" y="${y+8}" class="n">${r.name}</text>`,
-      `<text x="${LX+6}" y="${y+26}" class="s">${(100*r.acres/tot).toFixed(1)}% of the land</text>`,
-      `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${r.net<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width=".8" stroke-dasharray="5 3"/>`,
-      w>80?`<text x="${(x+w/2).toFixed(1)}" y="${y+11}" class="p" style="fill:#fff" text-anchor="middle">${m$(r.net)}</text>`
-          :`<text x="${r.net<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${r.net<0?'#b2182b':'#1a7a40'}" text-anchor="${r.net<0?'end':'start'}">${m$(r.net)}</text>`,
-      `<text x="${ZX-NW}" y="${y+31}" class="s">${r.acres.toLocaleString()} acres × ${m$(r.perAcre)} an acre</text>`);
+      `<text x="${LX+6}" y="${y+8*k}" class="n">${r.name}</text>`,
+      `<text x="${LX+6}" y="${y+(big?37:26)}" class="s">${(100*r.acres/tot).toFixed(1)}% of the land</text>`,
+      `<rect x="${x.toFixed(1)}" y="${y-6*k}" width="${Math.max(w,1.5).toFixed(1)}" height="${24*k}" fill="${r.net<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width=".8" stroke-dasharray="5 3"/>`,
+      w>80?`<text x="${(x+w/2).toFixed(1)}" y="${y+11*k}" class="p" style="fill:#fff" text-anchor="middle">${m$(r.net)}</text>`
+          :`<text x="${r.net<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11*k}" class="p" style="fill:${r.net<0?'#b2182b':'#1a7a40'}" text-anchor="${r.net<0?'end':'start'}">${m$(r.net)}</text>`,
+      `<text x="${ZX-8}" y="${y+31*k}" class="s" text-anchor="end">${r.acres.toLocaleString()} acres × ${m$(r.perAcre)} an acre</text>`);
   });
   const bar=(r,y)=>{const w=Math.abs(r.net)*sc, x=r.net<0?ZX-w:ZX; return [
-      `<text x="${LX+6}" y="${y+11}" class="n">${r.name}</text>`,
-      r.sub?`<text x="${LX+6}" y="${y+26}" class="s">${r.sub}</text>`:'',
-      `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${r.net<0?'#d73027':'#1a9850'}"${r.dot?' fill-opacity=".55"':''} stroke="#333" stroke-width="${r.dot?1.2:.8}"${r.solid?'':r.dot?' stroke-dasharray="1.5 2.5"':' stroke-dasharray="5 3"'}/>`,
-      w>80?`<text x="${(x+w/2).toFixed(1)}" y="${y+11}" class="p" style="fill:#fff" text-anchor="middle">${m$(r.net)}</text>`
-          :`<text x="${r.net<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${r.net<0?'#b2182b':'#1a7a40'}" text-anchor="${r.net<0?'end':'start'}">${m$(r.net)}</text>`];};
-  sums.forEach((r,k)=>{const y=TOP+rows.length*GAP+k*SG; if(k===0||r.total) out.push(`<line x1="${LX}" y1="${y-9}" x2="${W-10}" y2="${y-9}" stroke="#999"/>`); out.push(...bar(r,y));});
+      `<text x="${LX+6}" y="${y+11*k}" class="n">${r.name}</text>`,
+      r.sub?`<text x="${LX+6}" y="${y+(big?37:26)}" class="s">${r.sub}</text>`:'',
+      `<rect x="${x.toFixed(1)}" y="${y-6*k}" width="${Math.max(w,1.5).toFixed(1)}" height="${24*k}" fill="${r.net<0?'#d73027':'#1a9850'}"${r.dot?' fill-opacity=".55"':''} stroke="#333" stroke-width="${r.dot?1.2:.8}"${r.solid?'':r.dot?' stroke-dasharray="1.5 2.5"':' stroke-dasharray="5 3"'}/>`,
+      w>80?`<text x="${(x+w/2).toFixed(1)}" y="${y+11*k}" class="p" style="fill:#fff" text-anchor="middle">${m$(r.net)}</text>`
+          :`<text x="${r.net<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11*k}" class="p" style="fill:${r.net<0?'#b2182b':'#1a7a40'}" text-anchor="${r.net<0?'end':'start'}">${m$(r.net)}</text>`];};
+  sums.forEach((r,q)=>{const y=TOP+rows.length*GAP+q*SG; if(q===0||r.total) out.push(`<line x1="${LX}" y1="${y-9*k}" x2="${W-10}" y2="${y-9*k}" stroke="#999"/>`); out.push(...bar(r,y));});
   const all=total, y=TOP+rows.length*GAP+sums.length*SG, w=Math.abs(all)*sc, x=all<0?ZX-w:ZX;
-  out.push(`<line x1="${LX}" y1="${y-9}" x2="${W-10}" y2="${y-9}" stroke="#999"/>`,
-    `<text x="${LX+6}" y="${y+11}" class="n">${allName}</text>`,
-    `<rect x="${x.toFixed(1)}" y="${y-6}" width="${Math.max(w,1.5).toFixed(1)}" height="24" fill="${all<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width="${sums.some(r=>r.dot)?1.2:.8}" stroke-dasharray="${sums.some(r=>r.dot)?'1.5 2.5':'5 3'}"/>`,
-    `<text x="${all<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11}" class="p" style="fill:${all<0?'#b2182b':'#1a7a40'}" text-anchor="${all<0?'end':'start'}">${m$(all)}</text>`,
-    `<line x1="${ZX}" y1="48" x2="${ZX}" y2="${y+22}" stroke="#333" stroke-width="1.2"/>`,
+  out.push(`<line x1="${LX}" y1="${y-9*k}" x2="${W-10}" y2="${y-9*k}" stroke="#999"/>`,
+    `<text x="${LX+6}" y="${y+11*k}" class="n">${allName}</text>`,
+    `<rect x="${x.toFixed(1)}" y="${y-6*k}" width="${Math.max(w,1.5).toFixed(1)}" height="${24*k}" fill="${all<0?'#d73027':'#1a9850'}" stroke="#333" stroke-width="${sums.some(r=>r.dot)?1.2:.8}" stroke-dasharray="${sums.some(r=>r.dot)?'1.5 2.5':'5 3'}"/>`,
+    `<text x="${all<0?(x-6).toFixed(1):(x+w+6).toFixed(1)}" y="${y+11*k}" class="p" style="fill:${all<0?'#b2182b':'#1a7a40'}" text-anchor="${all<0?'end':'start'}">${m$(all)}</text>`,
+    `<line x1="${ZX}" y1="${o(48)}" x2="${ZX}" y2="${y+22*k}" stroke="#333" stroke-width="1.2"/>`,
     `<text x="10" y="${H-6}" class="s">${sums.some(r=>r.dot)?'Dotted: JPods forecast. ':''}Dashed: estimate (★ assumptions). Walkable slices drawn true to size and pulled out of the pie.</text>`);
-  return `<svg class="lp" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Land use pie and net taxes a year"><style>.lp text{font-family:Helvetica,Arial,sans-serif;fill:#222}.lp .h,.lp .n{font-size:14px;font-weight:bold}.lp .s{font-size:11px;fill:#555}.lp .p{font-size:13px;font-weight:bold}</style>${out.join('')}</svg>`;
+  return `<svg class="lp ${big?'lp-p':'lp-s'}" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Land use pie and net taxes a year"><style>.${C} text{font-family:Helvetica,Arial,sans-serif;fill:#222}.${C} .h{font-size:${F.h}px;font-weight:bold}.${C} .n{font-size:${F.n}px;font-weight:bold}.${C} .s{font-size:${F.s}px;fill:#555}.${C} .p{font-size:${F.p}px;font-weight:bold}</style>${out.join('')}</svg>`;
 }
 
 function fmt(n){
@@ -1307,21 +1318,8 @@ function calculate(){
   const isMod=document.getElementById('outputWrap').classList.contains('is-modified');
   const cityLbl=city+(state?', '+state:'');
 
-  document.getElementById('out').innerHTML=`
-    <div class="metrics-row">
-      <div class="mbox mb-b"><div class="val">${fmt(netCost)}</div><div class="lbl">Network Cost</div></div>
-      <div class="mbox mb-g"><div class="val">${fmt(vehSav)}/yr</div><div class="lbl">Annual Savings</div></div>
-      <div class="mbox mb-o"><div class="val">${fmt(oneTime)}</div><div class="lbl">One-Time Value</div></div>
-      <div class="mbox mb-gr"><div class="val">${(co2T/1000).toFixed(0)}K t/yr</div><div class="lbl">CO₂ Reduction</div></div>
-    </div>
-    <div class="out-header">CITY SNAPSHOT — ${cityLbl.toUpperCase()}</div>
-    <table class="dtable">
-      <tr><td class="dlbl">Population</td><td class="dval">${fN(pop)}</td></tr>
-      <tr class="alt"><td class="dlbl">Households</td><td class="dval">${fN(hh)} | ${carsHH.toFixed(1)} cars/HH | ${fN(totalVeh)} vehicles</td></tr>
-      <tr><td class="dlbl">Walk Score</td><td class="dval">${walk} — ${walk<50?'Car-Dependent':walk<70?'Somewhat Walkable':'Very Walkable'}</td></tr>
-      <tr class="alt"><td class="dlbl">Annual VMT</td><td class="dval">${(vmt/1e9).toFixed(2)}B miles/year</td></tr>
-      <tr><td class="dlbl">JPods Guideway Miles</td><td class="dval">${gw} miles (${fN(roads)} road mi ÷ 12)</td></tr>
-    </table>
+  // The land section, drawn at screen size or print size (Bill 12-10: 9 pt minimum; the graphic on page 2).
+  const landSection=big=>`
     <div class="out-header" style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;">
       <span>LAND USE &amp; FISCAL IMPACT</span>
       <span style="font-size:10px;letter-spacing:0.5px;font-weight:500;text-transform:none;opacity:0.9">
@@ -1337,8 +1335,29 @@ function calculate(){
       {name:'Today: shortfall + deferred', total:true},
       {name:'Forecast: maintenance avoided', net:roadMaint, dot:true, sub:`${fN(laneRetired)} of ${fN(laneMi)} lane miles retired (${Math.round(laneCut*100)}% of car-miles cut) × $${fN(MAINT_PER_LANE_MILE)}`},
       {name:`Forecast: city's ${Math.round(CITY_SHARE*100)}% of pod fares`, net:cityRev, dot:true, sub:`${(podMiles/1e9).toFixed(2)}B pod-miles (${Math.round(podShare*100)}% of shifted) × $${fareMile.toFixed(2)}`}],
-      'After JPods (forecast)')}</div>
-    <div class="subnote">City taxes ${fmt(taxes)} and tax-supported spending ${fmt(spend)}: ${budgetGuess?'a guess: Tulsa FY26 per person × population':'from the City Budget section'}. The split by land type is an estimate from Tulsa County. These are the figures we think every government should report to its citizens: what each acre pays in taxes and what it costs to serve. Most do not. This tool can only guess at them from the best sources it can find; a city's own data should replace them.</div>
+      'After JPods (forecast)',big)}</div>
+    <div class="subnote">City taxes ${fmt(taxes)} and tax-supported spending ${fmt(spend)}: ${budgetGuess?'a guess: Tulsa FY26 per person × population':'from the City Budget section'}. The split by land type is an estimate from Tulsa County. These are the figures we think every government should report to its citizens: what each acre pays in taxes and what it costs to serve. Most do not. This tool can only guess at them from the best sources it can find; a city's own data should replace them.</div>`;
+  // The banner: printed at the top of both pages (Bill 12-10).
+  const banner=`
+    <div class="metrics-row">
+      <div class="mbox mb-b"><div class="val">${fmt(netCost)}</div><div class="lbl">Network Cost</div></div>
+      <div class="mbox mb-g"><div class="val">${fmt(vehSav)}/yr</div><div class="lbl">Annual Savings</div></div>
+      <div class="mbox mb-o"><div class="val">${fmt(oneTime)}</div><div class="lbl">One-Time Value</div></div>
+      <div class="mbox mb-gr"><div class="val">${(co2T/1000).toFixed(0)}K t/yr</div><div class="lbl">CO₂ Reduction</div></div>
+      <div class="mbox mb-g"><div class="val">${fmt(cityRev)}/yr</div><div class="lbl">City's ${Math.round(CITY_SHARE*100)}% of Fares</div></div>
+      <div class="mbox mb-b"><div class="val">${fmt(roadMaint)}/yr</div><div class="lbl">Maintenance Avoided</div></div>
+    </div>`;
+  document.getElementById('out').innerHTML=`
+    ${banner}
+    <div class="out-header">CITY SNAPSHOT — ${cityLbl.toUpperCase()}</div>
+    <table class="dtable">
+      <tr><td class="dlbl">Population</td><td class="dval">${fN(pop)}</td></tr>
+      <tr class="alt"><td class="dlbl">Households</td><td class="dval">${fN(hh)} | ${carsHH.toFixed(1)} cars/HH | ${fN(totalVeh)} vehicles</td></tr>
+      <tr><td class="dlbl">Walk Score</td><td class="dval">${walk} — ${walk<50?'Car-Dependent':walk<70?'Somewhat Walkable':'Very Walkable'}</td></tr>
+      <tr class="alt"><td class="dlbl">Annual VMT</td><td class="dval">${(vmt/1e9).toFixed(2)}B miles/year</td></tr>
+      <tr><td class="dlbl">JPods Guideway Miles</td><td class="dval">${gw} miles (${fN(roads)} road mi ÷ 12)</td></tr>
+    </table>
+    <div class="land-screen">${landSection(false)}</div>
     <div class="out-header">JPODS NETWORK — PRIVATELY FUNDED</div>
     <table class="dtable">
       <tr class="hi"><td class="dlbl">${gw} guideway miles &nbsp;|&nbsp; ${gw} stations</td><td class="dval">7 yr payback*</td></tr>
@@ -1359,6 +1378,7 @@ function calculate(){
       <button class="narr-btn" onclick="genNarrative('${cityLbl}',${pop},${hh},${totalVeh},${netCost},${vehSav},${oneTime},${co2T},${gw},${walk})">Generate Full Narrative ✦</button>
     </div>
     <div class="narr-box" id="narrBox"></div>
+    <div class="print-page2">${banner}${landSection(true)}</div>
     <div class="sources-line">Sources: AAA 2023 | FHWA/DOE TEDB | US Census | Walk Score® | jpods.com/metrics | Strong Towns | Urban3 | NHTSA${isMod?' | ⚠️ MODIFIED ASSUMPTIONS':''}
     <br><a href="https://www.5x5FreeMarket.com" target="_blank" style="color:#39ff14">5×5 Standard</a> |
     <a href="https://library.jpods.com/congressionalstudy/" target="_blank" style="color:#aaa">Congressional Study (1975)</a> |
