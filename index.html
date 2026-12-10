@@ -341,7 +341,7 @@
   /* PRINT STYLES */
   @media print {
     @page { size: portrait; margin: 0.45in; }
-    svg.lp { width: 70% !important; display: block; margin: 0 auto; }   /* the land pie: keeps a city's report on one sheet */
+    svg.lp { width: 64% !important; display: block; margin: 0 auto; }   /* the land pie: keeps a city's report on one sheet */
 
     /* Use system fonts — eliminates Google Fonts network fetch on print */
     * { font-family: Arial, Helvetica, sans-serif !important; }
@@ -402,7 +402,7 @@
     .mbox { padding: 8px 6px !important; }
     .mbox .val { font-size: 20px !important; }
     .mbox .lbl { font-size: 9px !important; }
-    .dtable td { padding: 2px 10px !important; font-size: 11px !important; }
+    .dtable td { padding: 1px 10px !important; font-size: 11px !important; }
     .btable td { padding: 3px 10px !important; font-size: 10px !important; }
     .subnote { padding: 3px 10px !important; font-size: 10px !important; }
     .narr-btn { display: none !important; }
@@ -519,7 +519,7 @@
     <div class="data-section">
       <div class="sec-title-row">
         <span class="sec-title">City Budget <span style="color:var(--orange);font-size:9px;letter-spacing:0;text-transform:none">— type in your city's figures</span></span>
-        <button class="edit-btn" id="edt-budget" onclick="toggleEdit('budget',['cityTaxes','citySpend','laneCut','fareMile'])">Edit</button>
+        <button class="edit-btn" id="edt-budget" onclick="toggleEdit('budget',['cityTaxes','citySpend','laneCut','fareMile','podShare'])">Edit</button>
       </div>
       <div class="field">
         <label>City taxes ($ millions/yr)</label>
@@ -532,11 +532,13 @@
         <div class="src" id="src-citySpend">Operating + capital, less water, sewer, stormwater and refuse</div>
       </div>
       <div class="field">
-        <label>JPods: lane miles retired / fare <span class="star">★</span>
+        <label>JPods: lanes retired / fare / pod share <span class="star">★</span>
           <span class="mod-badge" id="mb-laneCut">MODIFIED</span>
           <span class="mod-badge" id="mb-fareMile">MODIFIED</span>
           <button class="reset-lnk" id="rl-laneCut" onclick="resetField('laneCut',80)">reset %</button>
+          <span class="mod-badge" id="mb-podShare">MODIFIED</span>
           <button class="reset-lnk" id="rl-fareMile" onclick="resetField('fareMile',2)">reset fare</button>
+          <button class="reset-lnk" id="rl-podShare" onclick="resetField('podShare',50)">reset share</button>
         </label>
         <div style="display:flex;gap:6px;">
           <div style="flex:1">
@@ -546,6 +548,10 @@
           <div style="flex:1">
             <input type="number" id="fareMile" class="locked" readonly step="0.1" placeholder="2" data-default="2" oninput="flagConstant('fareMile')" style="width:100%" title="JPods fare, $ a mile; 5% goes to the city"/>
             <div style="font-size:9px;color:#aaa;margin-top:2px;font-style:italic">fare $/mile (5% to city)</div>
+          </div>
+          <div style="flex:1">
+            <input type="number" id="podShare" class="locked" readonly placeholder="50" data-default="50" min="0" max="100" oninput="flagConstant('podShare')" style="width:100%" title="Of the car-miles shifted, % ridden in pods; the rest are bike-miles"/>
+            <div style="font-size:9px;color:#aaa;margin-top:2px;font-style:italic">% by pod, rest bike</div>
           </div>
         </div>
       </div>
@@ -716,7 +722,7 @@ const LAND_SHARE={wc:{tax:0.300,cost:0.022},wr:{tax:0.001,cost:0.021},cc:{tax:0.
 const MAINT_PER_MOTORIST={usd:925,src:'ASCE Oklahoma 2026'};
 const CITY_SHARE=0.05;   // share of JPods fares paid to the city (Bill 12-10)
 const LANES_PER_ROAD_MILE=2, MAINT_PER_LANE_MILE=25000;   // ★ estimates; 2 × $25,000 = the former $50,000 a road mile
-const DEFAULTS={carsHH:2.0,aaaCost:9282,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400,shiftPct:60,laneCut:80,fareMile:2};
+const DEFAULTS={carsHH:2.0,aaaCost:9282,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400,shiftPct:60,laneCut:80,fareMile:2,podShare:50};
 const CONSTANTS=['aaaCost','buildCost','co2Rate','vehicleVal','gasPrice','carsHH','shiftPct'];
 const editState={};
 
@@ -1095,7 +1101,7 @@ function applyData(d, city, state, label, note) {
   set('roadMiles',d.roadMiles); set('walkScore',d.walkScore); set('gasPrice',d.gasPrice);
   set('aaaCost',DEFAULTS.aaaCost); set('buildCost',DEFAULTS.buildCost); set('shiftPct',DEFAULTS.shiftPct);
   set('co2Rate',DEFAULTS.co2Rate); set('vehicleVal',DEFAULTS.vehicleVal);
-  set('laneCut',DEFAULTS.laneCut); set('fareMile',DEFAULTS.fareMile);
+  set('laneCut',DEFAULTS.laneCut); set('fareMile',DEFAULTS.fareMile); set('podShare',DEFAULTS.podShare);
   setBudget(d.pop, city, state);
 
   // Update source labels
@@ -1272,8 +1278,10 @@ function calculate(){
   // Lane miles retired: laneCut% of the share of car-miles JPods takes (Bill 12-10: 80%).
   const laneMi=roads*LANES_PER_ROAD_MILE, laneCut=(g('laneCut')||DEFAULTS.laneCut)/100;
   const laneRetired=Math.round(laneMi*shift*laneCut), roadMaint=laneRetired*MAINT_PER_LANE_MILE;
-  // The city's 5% of JPods fares at $fareMile a mile (Bill 12-10: $2).
-  const fareMile=g('fareMile')||DEFAULTS.fareMile, cityRev=milesRed*fareMile*CITY_SHARE;
+  // The city's 5% of JPods fares at $fareMile a mile (Bill 12-10: $2), on the pod share of the car-miles
+  // shifted; the rest go to bikes on streets made safe for them (Bill 12-10: 50%).
+  const fareMile=g('fareMile')||DEFAULTS.fareMile, podShare=(g('podShare')||DEFAULTS.podShare)/100;
+  const podMiles=milesRed*podShare, cityRev=podMiles*fareMile*CITY_SHARE;
   const ccA=Math.round(roads*35), wcA=Math.max(100,Math.round(pop*0.002)), wrA=Math.max(200,Math.round(pop*0.004));
   // Totals from the city budget (typed, or the Tulsa-per-person guess); split by land type with LAND_SHARE.
   const taxes=(g('cityTaxes')*1e6)||pop*TYPICAL_CITY.taxes/TYPICAL_CITY.pop;
@@ -1329,10 +1337,11 @@ function calculate(){
       <tr class="hi"><td class="dlbl">Vehicle ownership savings (${fN(elim)} cars × $${fN(aaaCost)})</td><td class="dval">${fmt(vehSav)}/year</td></tr>
       <tr class="alt"><td class="dlbl">Fuel savings (${(milesRed/1e6).toFixed(0)}M miles ÷ 25 mpg × $${gas.toFixed(2)})</td><td class="dval">${fmt(fuelSav)}/year</td></tr>
       <tr><td class="dlbl">Lane miles retired: ${fN(laneRetired)} of ${fN(laneMi)} (${Math.round(laneCut*100)}% of car-miles cut)</td><td class="dval">${fmt(roadMaint)}/year</td></tr>
-      <tr class="alt"><td class="dlbl">City's ${Math.round(CITY_SHARE*100)}% of fares at $${fareMile.toFixed(2)}/mi: with lanes retired, ${Math.round((cityRev+roadMaint)/Math.max(1,-gap)*100)}% of the ${fmt(-gap)} gap</td><td class="dval">${fmt(cityRev)}/year</td></tr>
+      <tr class="alt"><td class="dlbl">City's ${Math.round(CITY_SHARE*100)}% of fares (${Math.round(podShare*100)}% by pod, $${fareMile.toFixed(2)}/mi): with lanes retired, ${Math.round((cityRev+roadMaint)/Math.max(1,-gap)*100)}% of the ${fmt(-gap)} gap</td><td class="dval">${fmt(cityRev)}/year</td></tr>
       <tr class="alt"><td class="dlbl">Annual CO₂ eliminated</td><td class="dval">${fN(Math.round(co2T))} metric tons | ${fmt(ccred)}/yr credits</td></tr>
       <tr class="warn-row"><td class="dlbl">Vehicles eliminated → capital unlocked</td><td class="dval">${fN(elim)} × $${fN(carVal)} = ${fmt(otVeh)} one-time</td></tr>
     </table>
+    <div class="subnote">Why $${fareMile.toFixed(2)} a mile is an average, not a price: the Wisdom of the Many works only when what people pay is not subsidized. Streets made safe for bikes cap the fare: charge too much and riders replace pod-miles with bike-miles. Fares follow demand, weather and the hour, as ride-hail pricing does; a 3 AM trip costs little.</div>
     <div class="cta-bar">
       <p>JPods is ready for ${city}. &nbsp;<a href="https://jpods.com" target="_blank">jpods.com</a></p>
       <button class="narr-btn" onclick="genNarrative('${cityLbl}',${pop},${hh},${totalVeh},${netCost},${vehSav},${oneTime},${co2T},${gw},${walk})">Generate Full Narrative ✦</button>
