@@ -465,7 +465,7 @@
   <button class="pt-tab" onclick="switchTab('energy',this)">Energy &amp; Carbon</button>
   <button class="pt-tab" onclick="switchTab('cost',this)">Cost Model</button>
   <button class="pt-tab" onclick="switchTab('library',this)">Library</button>
-  <button class="pt-tab" onclick="document.getElementById('noteModal').classList.add('open')">Design Limitation</button>
+  <button class="pt-tab" onclick="document.getElementById('noteModal').classList.add('open')">Estimate Limitations</button>
   <button class="pt-tab" onclick="document.getElementById('nonUsModal').classList.add('open')">Outside the US</button>
   <a class="pt-tab pt-ext" href="https://www.5x5FreeMarket.com" target="_blank" rel="noopener">5x5</a>
   <a class="pt-tab pt-ext" href="https://meshmobility.com" target="_blank" rel="noopener">Mesh Mobility</a>
@@ -603,12 +603,12 @@
         <label>Vehicle annual cost / value <span class="star">★</span>
           <span class="mod-badge" id="mb-aaaCost">MODIFIED</span>
           <span class="mod-badge" id="mb-vehicleVal">MODIFIED</span>
-          <button class="reset-lnk" id="rl-aaaCost" onclick="resetField('aaaCost',9282)">reset cost</button>
+          <button class="reset-lnk" id="rl-aaaCost" onclick="resetField('aaaCost',12863)">reset cost</button>
           <button class="reset-lnk" id="rl-vehicleVal" onclick="resetField('vehicleVal',29400)">reset value</button>
         </label>
         <div style="display:flex;gap:6px;">
           <div style="flex:1">
-            <input type="number" id="aaaCost" class="locked" readonly placeholder="9,282" data-default="9282" oninput="flagConstant('aaaCost')" style="width:100%" title="Annual cost (AAA)"/>
+            <input type="number" id="aaaCost" class="locked" readonly placeholder="12,863" data-default="12863" oninput="flagConstant('aaaCost')" style="width:100%" title="Annual cost (AAA)"/>
             <div style="font-size:9px;color:#aaa;margin-top:2px;font-style:italic">AAA annual cost</div>
           </div>
           <div style="flex:1">
@@ -669,12 +669,12 @@
 <!-- How the figures are to be read (Bill, 2026-12-08): a dialog from the menu, not space on the page. The text is ESTIMATE_NOTE. -->
 <div class="moverlay" id="noteModal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="mdialog">
-    <div class="mhead"><h3>Design Limitation</h3><button class="mclose" onclick="document.getElementById('noteModal').classList.remove('open')">✕</button></div>
+    <div class="mhead"><h3>Estimate Limitations</h3><button class="mclose" onclick="document.getElementById('noteModal').classList.remove('open')">✕</button></div>
     <div class="mbody"><p id="notePara"></p></div>
     <div class="mfoot"><button class="mbtn p" onclick="document.getElementById('noteModal').classList.remove('open')">Close</button></div>
   </div>
 </div>
-<!-- Outside the United States: a dialog from the menu, as Design Limitation is (Bill, 2026-12-08). -->
+<!-- Outside the United States: a dialog from the menu, as Estimate Limitations is (Bill, 2026-12-08). -->
 <div class="moverlay" id="nonUsModal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="mdialog">
     <div class="mhead"><h3>Outside the United States</h3><button class="mclose" onclick="document.getElementById('nonUsModal').classList.remove('open')">✕</button></div>
@@ -757,7 +757,7 @@ const LAND_SHARE={wc:{tax:0.300,cost:0.022},wr:{tax:0.001,cost:0.021},cc:{tax:0.
 const MAINT_PER_MOTORIST={usd:925,src:'ASCE Oklahoma 2026'};
 const CITY_SHARE=0.05;   // share of JPods fares paid to the city (Bill 12-10)
 const LANES_PER_ROAD_MILE=2, MAINT_PER_LANE_MILE=25000;   // ★ estimates; 2 × $25,000 = the former $50,000 a road mile
-const DEFAULTS={carsHH:2.0,aaaCost:9282,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400,shiftPct:60,laneCut:80,fareMile:2,podShare:50};
+const DEFAULTS={carsHH:2.0,aaaCost:12863,buildCost:20000000,co2Rate:404,gasPrice:3.15,vehicleVal:29400,shiftPct:60,laneCut:80,fareMile:2,podShare:50};
 const CONSTANTS=['aaaCost','buildCost','co2Rate','vehicleVal','gasPrice','carsHH','shiftPct'];
 const editState={};
 
@@ -1309,7 +1309,7 @@ function calculate(){
   const city=gs('cityName')||'Your City', state=gs('stateAbbr').toUpperCase()||'';
   const pop=g('population')||150000, hh=g('households')||Math.round(pop/2.5);
   const carsHH=g('carsHH')||2.0, roads=g('roadMiles')||500, walk=g('walkScore')||35;
-  const aaaCost=g('aaaCost')||9282, build=g('buildCost')||20000000;
+  const aaaCost=g('aaaCost')||12863, build=g('buildCost')||20000000;
   const co2g=g('co2Rate')||404, gas=g('gasPrice')||3.15, carVal=g('vehicleVal')||29400;
   const shift=(g('shiftPct')||DEFAULTS.shiftPct)/100;   // the share of cars replaced; a ★ assumption the user may change
 
@@ -1378,9 +1378,10 @@ function calculate(){
     ['The $64 Billion Massachusetts Vehicle Economy (Harvard Kennedy School)','hks.harvard.edu/publications/64-billion-massachusetts-vehicle-economy'],
     ['Only 1% of Land in America’s 35 Largest Cities Is Walkable (World Economic Forum)','weforum.org/videos/only-1-of-land-in-america-s-35-largest-cities-is-walkable'],
     ['The Economic Power of Walkability in Metro Areas (Brookings)','brookings.edu/articles/the-economic-power-of-walkability-in-metro-areas'],
-    ['Many more sources on walkable cities','jpods.com/walkable or 5x5FreeMarket.com — many more sources on walkable cities']];
+    ['Many more sources on walkable cities','jpods.com/walkable or 5x5FreeMarket.com — many more sources on walkable cities'],
+    ];
   const printSources=`<div class="print-sources"><div class="out-header">SOURCES AND FURTHER READING</div>
-    <div class="ps-data">Data: AAA 2023 · FHWA/DOE · Census · Walk Score · NHTSA · ASCE 2026 · city budget${isMod?' · ⚠️ MODIFIED ASSUMPTIONS':''}</div>
+    <div class="ps-data">Data: AAA 2026 · FHWA/DOE · Census · Walk Score · NHTSA · ASCE 2026 · city budget${isMod?' · ⚠️ MODIFIED ASSUMPTIONS':''}</div>
     ${PRINT_READ.map(([t,u])=>`<div class="ps-row" title="${t}">${u}</div>`).join('')}</div>`;
   // The banner: printed at the top of both pages (Bill 12-10).
   const banner=`
@@ -1431,7 +1432,8 @@ function calculate(){
     </div>
     <div class="narr-box" id="narrBox"></div>
     ${printSources}
-    <div class="sources-line">Sources: AAA 2023 | FHWA/DOE TEDB | US Census | Walk Score® | jpods.com/metrics | Strong Towns | Urban3 | NHTSA${isMod?' | ⚠️ MODIFIED ASSUMPTIONS':''}
+    <div class="sources-line">Further reading: ${PRINT_READ.map(([t,u])=>{const h=u.split(' ')[0];return `<a href="https://${h.startsWith('5x5')||h.startsWith('jpods')?'www.':''}${h}" target="_blank" rel="noopener" style="color:#aaa">${t}</a>`;}).join(' | ')}</div>
+    <div class="sources-line">Sources: AAA 2026 | FHWA/DOE TEDB | US Census | Walk Score® | jpods.com/metrics | Strong Towns | Urban3 | NHTSA${isMod?' | ⚠️ MODIFIED ASSUMPTIONS':''}
     <br><a href="https://www.5x5FreeMarket.com" target="_blank" style="color:#39ff14">5×5 Standard</a> |
     <a href="https://library.jpods.com/congressionalstudy/" target="_blank" style="color:#aaa">Congressional Study (1975)</a> |
     <a href="https://library.jpods.com/nj2007/" target="_blank" style="color:#aaa">NJ Legislature Study</a> |
@@ -1460,7 +1462,7 @@ function getPrompt(){
   const city=gs('cityName')||'[CITY]', state=gs('stateAbbr').toUpperCase()||'[ST]';
   const pop=g('population')||0,hh=g('households')||0,carsHH=g('carsHH')||2.0;
   const roads=g('roadMiles')||0,walk=g('walkScore')||0,gas=g('gasPrice')||3.15;
-  const aa=g('aaaCost')||9282,bc=g('buildCost')||20000000,co2=g('co2Rate')||404,cv=g('vehicleVal')||29400;
+  const aa=g('aaaCost')||12863,bc=g('buildCost')||20000000,co2=g('co2Rate')||404,cv=g('vehicleVal')||29400;
   const sp=g('shiftPct')||DEFAULTS.shiftPct;
   const isMod=document.getElementById('outputWrap').classList.contains('is-modified');
   return `JPods City Assessment Prompt Template
@@ -1482,7 +1484,7 @@ CITY DATA:
   Walk Score:        ${walk}
 
 JPODS STANDARD ASSUMPTIONS (★ = core — flag if modified):
-  ★ Annual vehicle cost (AAA 2023): $${Number(aa).toLocaleString()}/vehicle/year${aa!==DEFAULTS.aaaCost?' ← MODIFIED':''}
+  ★ Annual vehicle cost (AAA 2026): $${Number(aa).toLocaleString()}/vehicle/year${aa!==DEFAULTS.aaaCost?' ← MODIFIED':''}
   ★ Build cost per guideway mile:   $${Number(bc).toLocaleString()}/mile${bc!==DEFAULTS.buildCost?' ← MODIFIED':''}
   ★ CO₂ per vehicle mile:           ${co2}g/mile${co2!==DEFAULTS.co2Rate?' ← MODIFIED':''}
   ★ Gas price (sourced):            $${Number(gas).toFixed(2)}/gallon${gas!==DEFAULTS.gasPrice?' ← MODIFIED':''}
@@ -1521,7 +1523,7 @@ Label output: "MODIFIED ASSUMPTIONS — Not JPods Standard"
 List all values that differ from defaults above.
 `:''}
 DATA SOURCES:
-  AAA 2023 | FHWA/DOE TEDB | US Census | Walk Score®
+  AAA 2026 | FHWA/DOE TEDB | US Census | Walk Score®
   jpods.com/metrics | Strong Towns / Urban3
   Morgantown PRT Audit (2010) | NASA/NHTSA
 
@@ -1867,7 +1869,7 @@ Address these dimensions:
    - Value of statistical lives saved
 
 3. HOUSEHOLD ECONOMICS
-   - Average household spending on vehicles (AAA: $9,282/year per vehicle)
+   - Average household spending on vehicles (AAA: $12,863/year per vehicle)
    - Average vehicles per household in this city
    - Disposable income increase if households drop from 2 cars to 1
    - Local economic multiplier: 85 cents of each dollar spent on cars drains from the local economy (Jeff Speck)
@@ -1976,7 +1978,7 @@ Present findings with specific numbers.</pre>
 
   <div class="prompt-box">
     <h3>The Affordability Crisis</h3>
-    <p>60% of Americans cannot afford to replace their car. AAA reports the average annual cost of vehicle ownership is $9,282. Jeff Speck: 85 cents of each dollar spent on cars drains from the local economy. JPods + bikes replaces the middle-mile trips that force car dependency.</p>
+    <p>60% of Americans cannot afford to replace their car. AAA reports the average annual cost of vehicle ownership is $12,863. Jeff Speck: 85 cents of each dollar spent on cars drains from the local economy. JPods + bikes replaces the middle-mile trips that force car dependency.</p>
   </div>
 
   <div class="prompt-box">
@@ -1987,7 +1989,7 @@ Present findings with specific numbers.</pre>
 ASSUMPTIONS (adjust as you see fit to test):
 - JPods build cost: $20M per network mile (dual guideway, stations, solar)
 - JPods network miles needed: approximately 1 mile per 5 road miles
-- AAA annual vehicle cost: $9,282 per vehicle
+- AAA annual vehicle cost: $12,863 per vehicle
 - Average vehicle value: $29,400
 - Average vehicles per household: 2.0
 - CO₂ per vehicle mile: 404 grams
